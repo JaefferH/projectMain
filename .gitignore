@@ -27,3 +27,6 @@ server/node_modules/
 
 # Prisma
 prisma/dev.db
+test-results/
+playwright-report/
+.vercel/

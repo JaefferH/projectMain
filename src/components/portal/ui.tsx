@@ -47,7 +47,7 @@ export function PageHeader({ icon: Icon, title, sub, children }: { icon: LucideI
           {sub && <p className="text-white/60 text-sm mt-0.5">{sub}</p>}
         </div>
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      {children && <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">{children}</div>}
     </div>
   );
 }
@@ -78,13 +78,13 @@ export type Tone = keyof typeof TONES;
 
 export function Stats({ items }: { items: { label: string; value: React.ReactNode; sub?: string; icon: LucideIcon; tone: Tone }[] }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-4">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3 sm:gap-4">
       {items.map(({ label, value, sub, icon: Icon, tone }) => (
-        <div key={label} className="glass-card p-4 flex items-center gap-3">
-          <div className={`p-2.5 rounded-xl border shrink-0 ${TONES[tone]}`}><Icon size={20} /></div>
+        <div key={label} className="glass-card p-3 sm:p-4 flex items-center gap-3">
+          <div className={`p-2 sm:p-2.5 rounded-xl border shrink-0 ${TONES[tone]}`}><Icon size={20} /></div>
           <div className="min-w-0">
             <p className="text-white/60 text-xs font-semibold">{label}</p>
-            <p className="text-xl font-bold text-white leading-tight break-words">{value}</p>
+            <p className="text-lg sm:text-xl font-bold text-white leading-tight break-words">{value}</p>
             {sub && <p className="text-white/50 text-xs mt-0.5">{sub}</p>}
           </div>
         </div>

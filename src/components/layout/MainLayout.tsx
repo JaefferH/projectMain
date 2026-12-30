@@ -22,14 +22,14 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   const signOut = () => logout().catch((e) => toast.error(e.message));
   
-  const [isMobile, setIsMobile] = React.useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
-  const [sidebarOpen, setSidebarOpen] = React.useState(typeof window !== 'undefined' ? window.innerWidth >= 768 : true);
+  const [isMobile, setIsMobile] = React.useState(typeof window !== 'undefined' ? window.innerWidth < 1024 : false);
+  const [sidebarOpen, setSidebarOpen] = React.useState(typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
 
   const wasMobile = React.useRef(isMobile);
 
   React.useEffect(() => {
     const handleResize = () => {
-      const mobile = window.innerWidth < 768;
+      const mobile = window.innerWidth < 1024;
       setIsMobile(mobile);
       // A phone keyboard also fires resize, so act only when the layout really changes.
       if (mobile !== wasMobile.current) setSidebarOpen(!mobile);
@@ -133,6 +133,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                 <button
                   type="button"
                   onClick={() => setSidebarOpen(false)}
+                  aria-label="Close menu"
                   className="p-1.5 rounded-lg text-emerald-300 hover:text-white"
                 >
                   <X size={18} />
@@ -141,7 +142,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             </div>
 
             {/* Navigation Menu Items */}
-            <nav className="flex-1 overflow-y-auto py-6 px-3 space-y-2">
+            <nav aria-label="Portal" className="flex-1 overflow-y-auto py-6 px-3 space-y-2">
               {menuItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = currentScreen === item.id;
@@ -152,10 +153,10 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                     className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-200 cursor-pointer text-start ${
                       isActive
                         ? 'btn-gold font-bold shadow-[0_0_20px_rgba(16,185,129,0.3)] scale-[1.02] text-white'
-                        : 'text-emerald-100/90 hover:bg-white/10 hover:text-white hover:translate-x-1'
+                        : 'text-emerald-100/90 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    <Icon size={19} className={isActive ? 'text-[#042c22]' : 'text-[#d4af37] shrink-0'} />
+                    <Icon size={19} className={`shrink-0 ${isActive ? 'text-[#042c22]' : 'text-[#d4af37]'}`} />
                     <span className="text-xs md:text-sm font-medium tracking-wide leading-snug">{item.label}</span>
                   </button>
                 );
@@ -170,7 +171,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                 className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 cursor-pointer ${
                   currentScreen === 'account_settings'
                     ? 'bg-gradient-to-r from-[#10b981] to-[#047857] text-white font-bold shadow-[0_0_20px_rgba(16,185,129,0.4)] scale-[1.02]'
-                    : 'text-[#6ee7b7] hover:bg-[#10b981]/20 hover:text-[#34d399] hover:translate-x-1 font-bold'
+                    : 'text-[#6ee7b7] hover:bg-[#10b981]/20 hover:text-[#34d399] font-bold'
                 }`}
               >
                 <Settings size={18} className={currentScreen === 'account_settings' ? 'text-white' : 'text-[#6ee7b7]'} />
@@ -240,7 +241,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
           <div className="flex items-center gap-3">
             {/* Quick Action: Register Student */}
-            {userRole === 'admin' && (
+            {userRole === 'admin' && currentScreen !== 'admin_students' && (
               <button
                 onClick={() => setScreen('admin_students')}
                 className="hidden lg:flex items-center gap-2 bg-gradient-to-r from-[#10b981] to-[#059669] text-white text-xs font-bold px-4 py-2 rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:scale-105 transition-all cursor-pointer border border-emerald-400/30"
@@ -287,8 +288,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         {/* Scrollable Main Content */}
         <main id="portal-main" className="flex-1 overflow-auto p-4 sm:p-6">
           <div className="max-w-7xl mx-auto space-y-5">
-            {/* ── Scriptural Banner: shown on ALL authenticated screens ── */}
-            <ScripturalBanner />
+            {/* Dashboards already open with a quote of their own */}
+            {!currentScreen.endsWith('_dashboard') && <ScripturalBanner />}
 
             {/* Child content */}
             <motion.div

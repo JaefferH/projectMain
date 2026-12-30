@@ -73,6 +73,14 @@ export default defineConfig([
     },
   },
 
+  {
+    files: ["server/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+    },
+  },
+
   // Build scripts and the Vercel function
   {
     files: ["scripts/**/*.mjs", "api/**/*.js"],

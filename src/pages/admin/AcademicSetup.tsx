@@ -29,7 +29,9 @@ export default function AcademicSetup() {
       setForm({ ...EMPTY, grade: c?.grade ?? '', section: c?.section ?? '', capacity: c?.capacity ? String(c.capacity) : '', homeroomTeacherId: c?.homeroomTeacherId ?? '' });
     } else {
       const { item } = next;
-      setForm({ ...EMPTY, name: item?.name ?? '', startDate: item?.startDate ?? '', endDate: item?.endDate ?? '', type: next.kind === 'term' ? (next.item?.type ?? 'SEMESTER_1') : '' });
+      const used = next.kind === 'term' ? next.year.terms.map((t) => t.type) : [];
+      const free = Object.keys(TERM_TYPES).find((type) => !used.some((u) => u === type)) ?? 'SEMESTER_1';
+      setForm({ ...EMPTY, name: item?.name ?? '', startDate: item?.startDate ?? '', endDate: item?.endDate ?? '', type: next.kind === 'term' ? (next.item?.type ?? free) : '' });
     }
     setEditing(next);
   };

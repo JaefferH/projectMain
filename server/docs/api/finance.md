@@ -1,3 +1,5 @@
+> These pages describe the older management API. It is now read-only and for administrators. The portal uses `server/src/portal/`; see `docs/HOW_IT_WORKS.md`.
+
 # Finance Module - API Reference
 
 Base URLs: `/api/fee-categories`, `/api/fee-structures`, `/api/invoices`, `/api/payments`, `/api/salary-structures`, `/api/salary-payments`, `/api/revenues`, `/api/expenses`, `/api/financial-reports`

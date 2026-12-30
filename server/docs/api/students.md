@@ -1,3 +1,5 @@
+> These pages describe the older management API. It is now read-only and for administrators. The portal uses `server/src/portal/`; see `docs/HOW_IT_WORKS.md`.
+
 # Student Module - API Reference
 
 Base URLs: `/api/enrollments`, `/api/guardians`

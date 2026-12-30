@@ -1,3 +1,5 @@
+> These pages describe the older management API. It is now read-only and for administrators. The portal uses `server/src/portal/`; see `docs/HOW_IT_WORKS.md`.
+
 # Auth Module - API Reference
 
 Base URL: `/api/auth`
@@ -20,7 +22,7 @@ POST /api/auth/login
 ```json
 {
   "username": "admin",
-  "password": "Admin@123"
+  "password": "YOUR_PASSWORD"
 }
 ```
 
@@ -284,7 +286,7 @@ Authorization: Bearer {accessToken}
 **Request Body:**
 ```json
 {
-  "currentPassword": "Admin@123",
+  "currentPassword": "YOUR_PASSWORD",
   "newPassword": "NewAdmin@456"
 }
 ```
