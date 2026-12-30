@@ -1,8 +1,8 @@
 // src/modules/communication/communication.service.ts
-import { prisma } from "@config/prisma";
-import { AppError } from "@shared/errors/AppError";
-import { telegramService } from "@shared/services/telegram.service";
-import { CacheUtils } from "@shared/utils/cache.utils";
+import { prisma } from "../../../config/prisma";
+import { AppError } from "../../../shared/errors/AppError";
+import { telegramService } from "../../../shared/services/telegram.service";
+import { CacheUtils } from "../../../shared/utils/cache.utils";
 
 class CommunicationService {
   private async getGuardianTelegramChatIds(guardianId: string): Promise<string[]> {

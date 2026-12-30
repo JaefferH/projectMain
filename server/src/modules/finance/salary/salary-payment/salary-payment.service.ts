@@ -1,5 +1,6 @@
+import { SalaryComponentType } from "@prisma/client";
 // src/modules/finance/salary/salary-payment/salary-payment.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../../config/prisma";
 import { AppError } from "../../../../shared/errors/AppError";
 import { SalaryPaymentMapper } from "./salary-payment.mapper";
 import { GenerateSalaryPaymentDto, ProcessSalaryPaymentDto, BulkGenerateSalaryDto } from "./salary-payment.validation";
@@ -65,7 +66,7 @@ class SalaryPaymentService {
   }
 
   async generateSalaryPayment(data: GenerateSalaryPaymentDto, userId?: string) {
-    const structure = await prisma.salaryStructure.findUnique({ where: { id: data.salaryStructureId }, include: { profile: { select: { id: true, fullName: true, employeeNumber: true } }, branch: { select: { id: true, name: true } }, salaryComponents: true } });
+    const structure = await prisma.salaryStructure.findUnique({ where: { id: data.salaryStructureId }, include: { profile: { select: { id: true, fullName: true, employeeNumber: true } }, branch: { select: { id: true, name: true, code: true } }, salaryComponents: true } });
     if (!structure) throw new AppError("Salary structure not found.", 404);
     if (!structure.isActive) throw new AppError("Salary structure is not active.", 400);
 
@@ -74,7 +75,7 @@ class SalaryPaymentService {
 
     const basicSalary = Number(structure.basicSalary);
     let totalAdditions = 0; let totalDeductions = 0;
-    const details: { componentName: string; componentType: string; amount: number }[] = [{ componentName: "Basic Salary", componentType: "BASE_SALARY", amount: basicSalary }];
+    const details: { componentName: string; componentType: SalaryComponentType; amount: number }[] = [{ componentName: "Basic Salary", componentType: "BASE_SALARY", amount: basicSalary }];
 
     structure.salaryComponents.forEach(comp => {
       let amount = Number(comp.amount);
@@ -85,7 +86,7 @@ class SalaryPaymentService {
     });
 
     const netSalary = basicSalary + totalAdditions - totalDeductions;
-    const branchCode = structure.branch?.code || "SCH";
+    const branchCode = structure.branch.code;
     const referenceNumber = `SAL-${branchCode}-${data.paymentPeriod}-${structure.profile.employeeNumber || structure.profileId.slice(-4)}`;
 
     const payment = await prisma.salaryPayment.create({

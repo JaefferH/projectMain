@@ -1,8 +1,8 @@
 // src/modules/finance/fee/invoice/invoice.routes.ts
 import { Router } from "express";
 import { invoiceController } from "./invoice.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../../middleware/auth.middleware";
+import { validate } from "../../../../middleware/validate.middleware";
 import { generateInvoicesSchema, updateInvoiceSchema, applyDiscountSchema } from "./invoice.validation";
 import { SYSTEM_ROLES } from "../../../../shared/constants/roles";
 

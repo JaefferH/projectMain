@@ -1,5 +1,5 @@
 // src/modules/academic/homeroom-teacher/homeroom-teacher.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { HomeroomTeacherMapper } from "./homeroom-teacher.mapper";
 import { AssignHomeroomTeacherDto, UpdateHomeroomTeacherDto } from "./homeroom-teacher.validation";

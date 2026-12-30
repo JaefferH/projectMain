@@ -3,7 +3,7 @@ import { Request, Response } from "express";
 import { guardianService } from "./guardian.service";
 import { asyncHandler } from "../../../shared/utils/asyncHandler";
 import { ApiResponse } from "../../../shared/responses/ApiResponse";
-import { AppError } from "@shared/errors/AppError";
+import { AppError } from "../../../shared/errors/AppError";
 
 class GuardianController {
   private getIdFromParam = (param: any): string => {

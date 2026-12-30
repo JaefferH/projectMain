@@ -1,8 +1,8 @@
 // src/modules/finance/fee/fee-category/fee-category.routes.ts
 import { Router } from "express";
 import { feeCategoryController } from "./fee-category.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../../middleware/auth.middleware";
+import { validate } from "../../../../middleware/validate.middleware";
 import { createFeeCategorySchema, updateFeeCategorySchema } from "./fee-category.validation";
 import { SYSTEM_ROLES } from "../../../../shared/constants/roles";
 

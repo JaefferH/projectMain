@@ -1,10 +1,10 @@
 // src/modules/user/role/role.routes.ts
 import { Router } from "express";
 import { roleController } from "./role.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
 import { createRoleSchema, updateRoleSchema } from "./role.validation";
 import { SYSTEM_ROLES } from "../../../shared/constants/roles";
-import { validate } from "@middleware/validate.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 
 const router = Router();
 

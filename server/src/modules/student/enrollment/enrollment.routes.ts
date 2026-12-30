@@ -1,8 +1,8 @@
 // src/modules/student/enrollment/enrollment.routes.ts
 import { Router } from "express";
 import { enrollmentController } from "./enrollment.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { 
   createEnrollmentSchema, 
   updateEnrollmentSchema, 

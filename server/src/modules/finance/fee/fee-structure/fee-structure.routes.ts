@@ -1,8 +1,8 @@
 // src/modules/finance/fee/fee-structure/fee-structure.routes.ts
 import { Router } from "express";
 import { feeStructureController } from "./fee-structure.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../../middleware/auth.middleware";
+import { validate } from "../../../../middleware/validate.middleware";
 import { createFeeStructureSchema, updateFeeStructureSchema, bulkCreateFeeStructureSchema } from "./fee-structure.validation";
 import { SYSTEM_ROLES } from "../../../../shared/constants/roles";
 

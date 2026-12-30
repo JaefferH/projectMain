@@ -1,7 +1,7 @@
 // src/modules/academic/teacher-assignment/teacher-assignment.mapper.ts
 type TeacherAssignmentWithRelations = {
   id: string;
-  teacherId: string;
+  teacherId: string | null;
   subjectId: string;
   classroomId: string;
   academicTermId: string;
@@ -12,10 +12,10 @@ type TeacherAssignmentWithRelations = {
     id: string;
     fullName: string;
     employeeNumber: string | null;
-    phone: string | null;
-    email: string | null;
-    photoUrl: string | null;
-  };
+    phone?: string | null;
+    email?: string | null;
+    photoUrl?: string | null;
+  } | null;
   subject?: {
     id: string;
     name: string;

@@ -4,7 +4,7 @@ import { enrollmentService } from "./enrollment.service";
 import { asyncHandler } from "../../../shared/utils/asyncHandler";
 import { ApiResponse } from "../../../shared/responses/ApiResponse";
 import { AppError } from "../../../shared/errors/AppError";
-import { storageService } from "@shared/services/storage.service";
+import { storageService } from "../../../shared/services/storage.service";
 
 class EnrollmentController {
   private getIdFromParam = (param: any): string => {

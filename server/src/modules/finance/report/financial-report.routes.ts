@@ -1,8 +1,8 @@
 // src/modules/finance/report/financial-report.routes.ts
 import { Router } from "express";
 import { financialReportController } from "./financial-report.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { SYSTEM_ROLES } from "../../../shared/constants/roles";
 import { generateFinancialReportSchema } from "./financial-report.validation";
 

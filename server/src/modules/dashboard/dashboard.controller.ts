@@ -4,7 +4,7 @@ import { dashboardService } from "./dashboard.service";
 import { asyncHandler } from "../../shared/utils/asyncHandler";
 import { ApiResponse } from "../../shared/responses/ApiResponse";
 import { AppError } from "../../shared/errors/AppError";
-import { CacheUtils } from "@shared/utils/cache.utils";
+import { CacheUtils } from "../../shared/utils/cache.utils";
 
 class DashboardController {
   /**

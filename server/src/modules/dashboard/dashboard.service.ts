@@ -1,5 +1,5 @@
 // src/modules/dashboard/dashboard.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors/AppError";
 
 class DashboardService {
@@ -31,7 +31,6 @@ async getAdminDashboard(user: any) {
     }
   }
 
-  console.log('Dashboard for user:', { userId: user.id, isSuperAdmin, branchId, organizationId: user.organizationId });
 
   // Build where clauses
   const branchIdFilter = branchId ? { branchId } : {};
@@ -504,7 +503,7 @@ async getAdminDashboard(user: any) {
       todaySchedule: todayTimetable.map(t => ({
         period: t.schedulePeriod,
         subject: t.teacherAssignment.subject,
-        teacher: t.teacherAssignment.teacher.fullName,
+        teacher: t.teacherAssignment.teacher?.fullName ?? null,
       })),
       recentGrades: recentResults.map(r => ({
         id: r.id,

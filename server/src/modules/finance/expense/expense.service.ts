@@ -1,5 +1,5 @@
 // src/modules/finance/expense/expense.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { ExpenseMapper } from "./expense.mapper";
 import { CreateExpenseCategoryDto, UpdateExpenseCategoryDto, CreateExpenseDto, UpdateExpenseDto } from "./expense.validation";

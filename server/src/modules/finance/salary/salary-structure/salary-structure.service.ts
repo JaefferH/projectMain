@@ -1,5 +1,5 @@
 // src/modules/finance/salary/salary-structure/salary-structure.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../../config/prisma";
 import { AppError } from "../../../../shared/errors/AppError";
 import { SalaryStructureMapper } from "./salary-structure.mapper";
 import { CreateSalaryStructureDto, UpdateSalaryStructureDto } from "./salary-structure.validation";

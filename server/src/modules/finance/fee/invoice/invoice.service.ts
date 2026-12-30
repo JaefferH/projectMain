@@ -1,5 +1,5 @@
 // src/modules/finance/fee/invoice/invoice.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../../config/prisma";
 import { AppError } from "../../../../shared/errors/AppError";
 import { InvoiceMapper } from "./invoice.mapper";
 import { GenerateInvoicesDto, UpdateInvoiceDto, ApplyDiscountDto } from "./invoice.validation";

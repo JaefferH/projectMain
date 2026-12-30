@@ -3,9 +3,7 @@ import { Request, Response } from "express";
 import { userService } from "./user.service";
 import { asyncHandler } from "../../shared/utils/asyncHandler";
 import { ApiResponse } from "../../shared/responses/ApiResponse";
-import { AppError } from "@shared/errors/AppError";
-import { TelegramLinkUtils } from "@shared/utils/telegram-link.utils";
-import { env } from "process";
+import { AppError } from "../../shared/errors/AppError";
 
 class UserController {
   private getIdFromParam = (param: any): string => {

@@ -1,9 +1,9 @@
 // src/modules/announcement/announcement.controller.ts
 import { Request, Response } from "express";
 import { announcementService } from "./announcement.service";
-import { AppError } from "@shared/errors/AppError";
-import { ApiResponse } from "@shared/responses/ApiResponse";
-import { asyncHandler } from "@shared/utils/asyncHandler";
+import { AppError } from "../../../shared/errors/AppError";
+import { ApiResponse } from "../../../shared/responses/ApiResponse";
+import { asyncHandler } from "../../../shared/utils/asyncHandler";
 
 class AnnouncementController {
   private getId = (p: any): string => Array.isArray(p) ? p[0] || "" : p || "";

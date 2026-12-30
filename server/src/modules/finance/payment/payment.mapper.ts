@@ -37,7 +37,7 @@ type PaymentWithRelations = {
   receivedBy?: {
     id: string;
     username: string;
-  };
+  } | null;
 };
 
 export class PaymentMapper {

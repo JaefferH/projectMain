@@ -1,10 +1,10 @@
 // src/modules/announcement/announcement.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AnnouncementMapper } from "./announcement.mapper";
 import { CreateAnnouncementDto, UpdateAnnouncementDto } from "./announcement.validation";
-import { AppError } from "@shared/errors/AppError";
-import { telegramService } from "@shared/services/telegram.service";
-import { CacheUtils } from "@shared/utils/cache.utils";
+import { AppError } from "../../../shared/errors/AppError";
+import { telegramService } from "../../../shared/services/telegram.service";
+import { CacheUtils } from "../../../shared/utils/cache.utils";
 
 class AnnouncementService {
 

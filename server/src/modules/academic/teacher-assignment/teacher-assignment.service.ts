@@ -1,5 +1,5 @@
 // src/modules/academic/teacher-assignment/teacher-assignment.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { TeacherAssignmentMapper } from "./teacher-assignment.mapper";
 import { CreateTeacherAssignmentDto, UpdateTeacherAssignmentDto, BulkCreateTeacherAssignmentDto } from "./teacher-assignment.validation";
@@ -294,7 +294,7 @@ class TeacherAssignmentService {
     }, 120);
   }
 
-  private async invalidateAssignmentCaches(classroomId: string, teacherId: string, assignmentId?: string, isDelete: boolean = false) {
+  private async invalidateAssignmentCaches(classroomId: string, teacherId: string | null, assignmentId?: string, isDelete: boolean = false) {
     const keysToDelete: string[] = [
       'teacherAssignments:list:*',
       'teacherAssignments:my:*',

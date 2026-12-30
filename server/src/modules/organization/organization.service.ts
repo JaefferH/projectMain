@@ -1,5 +1,5 @@
 // src/modules/organization/organization.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors/AppError";
 import { OrganizationMapper } from "./organization.mapper";
 import { CreateOrganizationDto, UpdateOrganizationDto } from "./organization.validation";

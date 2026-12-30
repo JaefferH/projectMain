@@ -1,8 +1,8 @@
 // src/modules/academic/classroom/classroom.routes.ts
 import { Router } from "express";
 import { classroomController } from "./classroom.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { createClassroomSchema, updateClassroomSchema } from "./classroom.validation";
 import { SYSTEM_ROLES } from "../../../shared/constants/roles";
 
@@ -10,15 +10,6 @@ const router = Router();
 
 router.use(authenticate);
 
-router.use((req, res, next) => {
-  console.log('Classroom Route:', {
-    method: req.method,
-    path: req.path,
-    params: req.params,
-    query: req.query,
-  });
-  next();
-});
 
 // IMPORTANT: Specific routes must come BEFORE parameterized routes
 

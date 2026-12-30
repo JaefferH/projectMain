@@ -270,6 +270,7 @@ model User {
   email                     String?                  @unique
   passwordHash              String
   isActive                  Boolean                  @default(true)
+  mustChangePassword        Boolean                  @default(false)
   lastLoginAt               DateTime?
   passwordChangedAt         DateTime?
   createdAt                 DateTime                 @default(now())
@@ -368,7 +369,8 @@ model UserProfile {
 
   // Relations
   teacherAssignments      TeacherAssignment[] // Only for teachers
-  studentEnrollments      StudentEnrollment[] // Only for students
+  studentEnrollments      StudentEnrollment[]      @relation("EnrolledStudent") // Only for students
+  ledStudents             StudentEnrollment[]      @relation("LeadTeacher") // Only for teachers
   studentGuardians        StudentGuardian[] // Only for students
   homeroomTeachers        HomeroomTeacher[]
   staffAttendanceRecords  StaffAttendanceRecord[]
@@ -442,6 +444,7 @@ model AcademicTerm {
   startDate                 DateTime
   endDate                   DateTime
   isCurrent                 Boolean                    @default(false)
+  closedAt                  DateTime?
   createdAt                 DateTime                   @default(now())
   updatedAt                 DateTime                   @updatedAt
   academicYear              AcademicYear               @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
@@ -460,6 +463,8 @@ model Classroom {
   branchId                  String
   academicYearId            String
   name                      String
+  gradeLevel                String?
+  section                   String?
   capacity                  Int?
   createdAt                 DateTime                   @default(now())
   updatedAt                 DateTime                   @updatedAt
@@ -494,20 +499,24 @@ model Subject {
 }
 
 model TeacherAssignment {
-  id               String           @id @default(cuid())
-  teacherId        String
-  subjectId        String
-  classroomId      String
-  academicTermId   String
-  weeklyPeriods    Int?
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
-  assessments      Assessment[]
-  academicTerm     AcademicTerm     @relation(fields: [academicTermId], references: [id])
-  classroom        Classroom        @relation(fields: [classroomId], references: [id])
-  subject          Subject          @relation(fields: [subjectId], references: [id])
-  teacher          UserProfile      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  timetableEntries TimetableEntry[]
+  id                 String                     @id @default(cuid())
+  teacherId          String? // null while the course has no teacher
+  subjectId          String
+  classroomId        String
+  academicTermId     String
+  weeklyPeriods      Int?
+  schedule           String?
+  room               String?
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  assessments        Assessment[]
+  academicTerm       AcademicTerm               @relation(fields: [academicTermId], references: [id])
+  classroom          Classroom                  @relation(fields: [classroomId], references: [id])
+  subject            Subject                    @relation(fields: [subjectId], references: [id])
+  teacher            UserProfile?               @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  attendanceSessions StudentAttendanceSession[]
+  gradeComments      GradeComment[]
+  timetableEntries   TimetableEntry[]
 
   @@unique([teacherId, subjectId, classroomId, academicTermId])
 }
@@ -541,17 +550,22 @@ model StudentEnrollment {
   academicTermId    String
   enrollmentDate    DateTime                  @default(now())
   isActive          Boolean                   @default(true)
+  leadTeacherId     String? // teacher personally responsible for this student
   createdAt         DateTime                  @default(now())
   updatedAt         DateTime                  @updatedAt
   assessmentResults AssessmentResult[]
   attendanceRecords StudentAttendanceRecord[]
   academicTerm      AcademicTerm              @relation(fields: [academicTermId], references: [id])
   classroom         Classroom                 @relation(fields: [classroomId], references: [id])
-  student           UserProfile               @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  leadTeacher       UserProfile?              @relation("LeadTeacher", fields: [leadTeacherId], references: [id], onDelete: SetNull)
+  gradeComments     GradeComment[]
+  student           UserProfile               @relation("EnrolledStudent", fields: [studentId], references: [id], onDelete: Cascade)
   studentInvoices   StudentInvoice[]
   reportCards       ReportCard[]
 
   @@unique([studentId, academicTermId])
+  @@index([classroomId])
+  @@index([leadTeacherId])
 }
 
 //assessment models
@@ -561,6 +575,7 @@ model Assessment {
   teacherAssignmentId String
   classroomId         String
   academicTermId      String
+  slot                String? // gradebook column: quiz1, quiz2, midExam, finalExam
   title               String
   type                AssessmentType
   totalMarks          Decimal        @db.Decimal(5, 2)
@@ -576,6 +591,7 @@ model Assessment {
   academicTerm      AcademicTerm       @relation(fields: [academicTermId], references: [id])
   results           AssessmentResult[]
 
+  @@unique([teacherAssignmentId, slot])
   @@index([classroomId])
   @@index([academicTermId])
 }
@@ -649,25 +665,28 @@ model ReportCardSubjectGrade {
 //attendance models
 
 model StudentAttendanceSession {
-  id                String    @id @default(cuid())
-  homeroomTeacherId String // The homeroom teacher who created this session
-  classroomId       String // Direct classroom reference
-  academicTermId    String // Academic term reference
-  sessionDate       DateTime  @db.Date // Date only, no time
-  topic             String? // Optional: what was covered today
-  notes             String?
-  isLocked          Boolean   @default(false) // Lock after finalizing
-  lockedAt          DateTime?
-  lockedBy          String? // User ID who locked it
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  id                  String    @id @default(cuid())
+  homeroomTeacherId   String? // set for whole-class registers
+  teacherAssignmentId String? // set for per-course registers
+  classroomId         String // Direct classroom reference
+  academicTermId      String // Academic term reference
+  sessionDate         DateTime  @db.Date // Date only, no time
+  topic               String? // Optional: what was covered today
+  notes               String?
+  isLocked            Boolean   @default(false) // Lock after finalizing
+  lockedAt            DateTime?
+  lockedBy            String? // User ID who locked it
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
-  records         StudentAttendanceRecord[]
-  homeroomTeacher HomeroomTeacher           @relation(fields: [homeroomTeacherId], references: [id])
-  classroom       Classroom                 @relation(fields: [classroomId], references: [id])
-  academicTerm    AcademicTerm              @relation(fields: [academicTermId], references: [id])
+  records           StudentAttendanceRecord[]
+  homeroomTeacher   HomeroomTeacher?          @relation(fields: [homeroomTeacherId], references: [id])
+  teacherAssignment TeacherAssignment?        @relation(fields: [teacherAssignmentId], references: [id], onDelete: Restrict)
+  classroom         Classroom                 @relation(fields: [classroomId], references: [id])
+  academicTerm      AcademicTerm              @relation(fields: [academicTermId], references: [id])
 
-  @@unique([classroomId, sessionDate]) // One attendance session per classroom per day
+  // One whole-class register per day is enforced by a partial index in the migration.
+  @@unique([teacherAssignmentId, sessionDate])
   @@index([homeroomTeacherId])
   @@index([classroomId])
   @@index([sessionDate])
@@ -1233,4 +1252,33 @@ model TelegramLink {
   @@unique([chatId, linkType, userId])
   @@unique([chatId, linkType, guardianId])
   @@index([chatId])
+}
+
+// Teacher's written comment on a student in one course
+model GradeComment {
+  id                  String            @id @default(cuid())
+  enrollmentId        String
+  teacherAssignmentId String
+  comment             String
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  enrollment          StudentEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  teacherAssignment   TeacherAssignment @relation(fields: [teacherAssignmentId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, teacherAssignmentId])
+}
+
+// Failed sign-in counter, kept in the database so it holds across server instances
+model LoginThrottle {
+  key       String   @id
+  failures  Int      @default(0)
+  expiresAt DateTime
+}
+
+model TelegramLinkCode {
+  codeHash   String   @id
+  userId     String?
+  guardianId String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
 }

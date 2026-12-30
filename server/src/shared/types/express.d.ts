@@ -1,4 +1,3 @@
-// src/shared/types/express.d.ts
 declare global {
   namespace Express {
     interface Request {
@@ -7,14 +6,10 @@ declare global {
         username: string;
         email: string | null;
         organizationId: string;
-        roles: {
-          id: string;
-          name: string;
-          permissions: {
-            id: string;
-            name: string;
-          }[];
-        }[];
+        organization?: { id: string; name: string; code: string };
+        mustChangePassword: boolean;
+        roles: { id: string; name: string; permissions: { id: string; name: string }[] }[];
+        profileId: string | null;
         profile: {
           id: string;
           fullName: string;
@@ -23,11 +18,7 @@ declare global {
           photoUrl: string | null;
           employeeNumber: string | null;
           registrationNumber: string | null;
-          branch: {
-            id: string;
-            name: string;
-            code: string;
-          } | null;
+          branch: { id: string; name: string; code: string } | null;
           type: string | null;
         } | null;
         profileType: string | null;

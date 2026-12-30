@@ -1,5 +1,5 @@
 // src/modules/attendance/staff/staff-attendance.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { StaffAttendanceMapper } from "./staff-attendance.mapper";
 import { CreateStaffAttendanceDto, UpdateStaffAttendanceDto } from "./staff-attendance.validation";

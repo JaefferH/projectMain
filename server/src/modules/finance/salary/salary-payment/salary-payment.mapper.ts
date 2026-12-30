@@ -44,7 +44,7 @@ type SalaryPaymentWithRelations = {
   processedBy?: {
     id: string;
     username: string;
-  };
+  } | null;
   salaryDetails?: {
     id: string;
     componentName: string;

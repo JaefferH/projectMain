@@ -1,5 +1,5 @@
 // src/modules/finance/payment/payment.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { PaymentMapper } from "./payment.mapper";
 import { CreatePaymentDto } from "./payment.validation";

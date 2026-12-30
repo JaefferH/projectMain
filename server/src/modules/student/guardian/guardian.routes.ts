@@ -1,8 +1,8 @@
 // src/modules/student/guardian/guardian.routes.ts
 import { Router } from "express";
 import { guardianController } from "./guardian.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { 
   createGuardianSchema, 
   updateGuardianSchema, 

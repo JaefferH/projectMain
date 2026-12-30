@@ -1,5 +1,5 @@
 // src/modules/finance/fee/fee-category/fee-category.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../../config/prisma";
 import { AppError } from "../../../../shared/errors/AppError";
 import { FeeCategoryMapper } from "./fee-category.mapper";
 import { CreateFeeCategoryDto, UpdateFeeCategoryDto } from "./fee-category.validation";

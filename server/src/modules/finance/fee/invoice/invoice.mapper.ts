@@ -18,7 +18,7 @@ type StudentInvoiceWithRelations = {
   createdAt: Date;
   updatedAt: Date;
   enrollment?: {
-    id: string;
+    id?: string;
     student?: {
       id: string;
       fullName: string;
@@ -30,8 +30,8 @@ type StudentInvoiceWithRelations = {
     };
   };
   feeStructure?: {
-    id: string;
-    amount: any;
+    id?: string;
+    amount?: any;
     feeCategory?: {
       id: string;
       name: string;

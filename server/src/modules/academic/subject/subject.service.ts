@@ -1,5 +1,5 @@
 // src/modules/academic/subject/subject.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { SubjectMapper } from "./subject.mapper";
 import { CreateSubjectDto, UpdateSubjectDto } from "./subject.validation";

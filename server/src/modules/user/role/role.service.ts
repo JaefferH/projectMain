@@ -1,5 +1,5 @@
 // src/modules/user/role/role.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { RoleMapper } from "./role.mapper";
 import { CreateRoleDto, UpdateRoleDto } from "./role.validation";

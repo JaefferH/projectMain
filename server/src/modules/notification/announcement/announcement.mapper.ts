@@ -24,7 +24,7 @@ type AnnouncementWithRelations = {
   createdAt: Date;
   updatedAt: Date;
   branch?: { id: string; name: string; code: string };
-  publishedByUser?: { id: string; username: string };
+  publishedByUser?: { id: string; username: string } | null;
   _count?: {
     deliveries: number;
     userViews: number;

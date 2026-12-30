@@ -1,13 +1,11 @@
 // src/modules/communication/communication.controller.ts
 import { Request, Response } from "express";
-import { randomBytes } from "crypto";
 import { communicationService } from "./communication.service";
-import { AppError } from "@shared/errors/AppError";
-import { ApiResponse } from "@shared/responses/ApiResponse";
-import { asyncHandler } from "@shared/utils/asyncHandler";
-import { env } from "@config/env";
-import { guardianLinkCodes } from "../gateway/telegram/telegram-bot.service";
-import { prisma } from'@config/prisma';
+import { AppError } from "../../../shared/errors/AppError";
+import { ApiResponse } from "../../../shared/responses/ApiResponse";
+import { asyncHandler } from "../../../shared/utils/asyncHandler";
+import { TelegramLinkUtils } from "../../../shared/utils/telegram-link.utils";
+import { prisma } from'../../../config/prisma';
 
 class CommunicationController {
   private getId = (p: any): string => Array.isArray(p) ? p[0] || "" : p || "";
@@ -67,21 +65,14 @@ class CommunicationController {
     throw new AppError("Guardian already has Telegram linked.", 400);
   }
 
-  // Generate code
-  const code = `GUA-${randomBytes(4).toString('hex').toUpperCase()}`;
-  const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
-
-  guardianLinkCodes.set(code, { guardianId, expiresAt });
-
-  const botUsername = env.telegramBotUsername || 'imamhassenbot';
+  const { code, expiresAt } = await TelegramLinkUtils.generateLinkCode({ guardianId });
 
   res.status(200).json(ApiResponse.success("Guardian link code generated.", {
     guardianId,
     guardianName: guardian.fullName,
     code,
     expiresAt,
-    instructions: `Share with guardian: Send /link ${code} to @${botUsername} on Telegram`,
-    botLink: `https://t.me/${botUsername}`,
+    instructions: `Share with guardian: Send /link ${code} to the school's bot on Telegram`,
   }));
 });
 }

@@ -1,8 +1,8 @@
 // src/modules/finance/salary/salary-structure/salary-structure.routes.ts
 import { Router } from "express";
 import { salaryStructureController } from "./salary-structure.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../../middleware/auth.middleware";
+import { validate } from "../../../../middleware/validate.middleware";
 import { createSalaryStructureSchema, updateSalaryStructureSchema } from "./salary-structure.validation";
 import { SYSTEM_ROLES } from "../../../../shared/constants/roles";
 

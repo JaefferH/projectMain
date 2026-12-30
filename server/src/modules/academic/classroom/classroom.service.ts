@@ -1,5 +1,5 @@
 // src/modules/academic/classroom/classroom.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { ClassroomMapper } from "./classroom.mapper";
 import { CreateClassroomDto, UpdateClassroomDto } from "./classroom.validation";

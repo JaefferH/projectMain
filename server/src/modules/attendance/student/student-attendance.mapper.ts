@@ -1,7 +1,7 @@
 // src/modules/attendance/student/student-attendance.mapper.ts
 type StudentAttendanceSessionWithRelations = {
   id: string;
-  homeroomTeacherId: string;
+  homeroomTeacherId: string | null;
   classroomId: string;
   academicTermId: string;
   sessionDate: Date;
@@ -16,8 +16,8 @@ type StudentAttendanceSessionWithRelations = {
       id: string;
       fullName: string;
       employeeNumber: string | null;
-    };
-  };
+    } | null;
+  } | null;
   classroom?: {
     id: string;
     name: string;

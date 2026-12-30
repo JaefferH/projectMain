@@ -1,5 +1,5 @@
 // src/shared/middleware/validate.ts
-import { AppError } from '@shared/errors/AppError';
+import { AppError } from '../shared/errors/AppError';
 import { Request, Response, NextFunction } from 'express';
 import { z, ZodError } from 'zod';
 

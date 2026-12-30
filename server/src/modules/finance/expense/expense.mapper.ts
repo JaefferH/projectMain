@@ -28,7 +28,7 @@ type ExpenseWithRelations = {
   branch?: { id: string; name: string };
   category?: { id: string; name: string };
   createdBy?: { id: string; username: string };
-  approvedBy?: { id: string; username: string };
+  approvedBy?: { id: string; username: string } | null;
 };
 
 export class ExpenseMapper {

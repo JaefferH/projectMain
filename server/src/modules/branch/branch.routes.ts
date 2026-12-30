@@ -1,10 +1,10 @@
 // src/modules/branch/branch.routes.ts
 import { Router } from "express";
 import { branchController } from "./branch.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
+import { authenticate, authorize, requireMinRole } from "../../middleware/auth.middleware";
 import { createBranchSchema, updateBranchSchema } from "./branch.validation";
 import { SYSTEM_ROLES } from "../../shared/constants/roles";
-import { validate } from "@middleware/validate.middleware";
+import { validate } from "../../middleware/validate.middleware";
 
 const router = Router();
 

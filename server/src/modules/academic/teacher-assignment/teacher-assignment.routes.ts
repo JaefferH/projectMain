@@ -1,8 +1,8 @@
 // src/modules/academic/teacher-assignment/teacher-assignment.routes.ts
 import { Router } from "express";
 import { teacherAssignmentController } from "./teacher-assignment.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { 
   createTeacherAssignmentSchema, 
   updateTeacherAssignmentSchema,

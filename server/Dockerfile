@@ -1,8 +1,12 @@
-FROM node:18-alpine
+FROM node:22-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package*.json ./
-COPY prisma ./prisma/
-RUN npm ci && npx prisma generate
+RUN npm ci
 COPY . .
+RUN npm run build
+
+FROM build
+ENV NODE_ENV=production
 EXPOSE 5000
-CMD ["npx", "tsx", "src/server.ts"]
+CMD ["npm", "start"]

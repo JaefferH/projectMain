@@ -1,4 +1,3 @@
-import { prisma } from "../../src/config/prisma";
 import {
   DEFAULT_BRANCH,
   DEFAULT_ORGANIZATION,

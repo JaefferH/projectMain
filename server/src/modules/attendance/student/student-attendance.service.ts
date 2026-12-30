@@ -1,5 +1,5 @@
 // src/modules/attendance/student/student-attendance.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { StudentAttendanceMapper } from "./student-attendance.mapper";
 import { CreateStudentAttendanceSessionDto, UpdateStudentAttendanceRecordDto } from "./student-attendance.validation";
@@ -220,7 +220,7 @@ class StudentAttendanceService {
         },
       });
       if (!session) throw new AppError("Attendance session not found.", 404);
-      if (session.homeroomTeacher.teacherId !== teacherProfile.id) throw new AppError("You can only view your own attendance sessions.", 403);
+      if (session.homeroomTeacher?.teacherId !== teacherProfile.id) throw new AppError("You can only view your own attendance sessions.", 403);
       return { ...StudentAttendanceMapper.toSessionResponse(session), records: StudentAttendanceMapper.toRecordList(session.records) };
     }, 300);
   }
@@ -230,7 +230,7 @@ class StudentAttendanceService {
     if (!teacherProfile) throw new AppError("Teacher profile not found.", 404);
     const session = await prisma.studentAttendanceSession.findUnique({ where: { id: sessionId }, include: { homeroomTeacher: true } });
     if (!session) throw new AppError("Attendance session not found.", 404);
-    if (session.homeroomTeacher.teacherId !== teacherProfile.id) throw new AppError("You can only update your own attendance sessions.", 403);
+    if (session.homeroomTeacher?.teacherId !== teacherProfile.id) throw new AppError("You can only update your own attendance sessions.", 403);
     if (session.isLocked) throw new AppError("Cannot update attendance records for a locked session.", 400);
 
     const record = await prisma.studentAttendanceRecord.findFirst({ where: { id: recordId, attendanceSessionId: sessionId } });
@@ -250,7 +250,7 @@ class StudentAttendanceService {
     if (!teacherProfile) throw new AppError("Teacher profile not found.", 404);
     const session = await prisma.studentAttendanceSession.findUnique({ where: { id: sessionId }, include: { homeroomTeacher: true } });
     if (!session) throw new AppError("Attendance session not found.", 404);
-    if (session.homeroomTeacher.teacherId !== teacherProfile.id) throw new AppError("You can only lock your own attendance sessions.", 403);
+    if (session.homeroomTeacher?.teacherId !== teacherProfile.id) throw new AppError("You can only lock your own attendance sessions.", 403);
     if (session.isLocked) throw new AppError("Attendance session is already locked.", 400);
 
     const updatedSession = await prisma.studentAttendanceSession.update({

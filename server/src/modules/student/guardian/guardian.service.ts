@@ -1,9 +1,9 @@
 // src/modules/student/guardian/guardian.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { GuardianMapper } from "./guardian.mapper";
 import { CreateGuardianDto, UpdateGuardianDto, LinkGuardianToStudentDto } from "./guardian.validation";
-import { SYSTEM_ROLES } from "@shared/constants/roles";
+import { SYSTEM_ROLES } from "../../../shared/constants/roles";
 import { CacheUtils } from "../../../shared/utils/cache.utils";
 
 class GuardianService {

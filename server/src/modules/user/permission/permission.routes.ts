@@ -1,10 +1,10 @@
 // src/modules/user/permission/permission.routes.ts
 import { Router } from "express";
 import { permissionController } from "./permission.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
 import { createPermissionSchema, updatePermissionSchema, bulkCreatePermissionSchema } from "./permission.validation";
 import { SYSTEM_ROLES } from "../../../shared/constants/roles";
-import { validate } from "@middleware/validate.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 
 const router = Router();
 

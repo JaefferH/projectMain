@@ -1,5 +1,5 @@
 // src/modules/user/permission/permission.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { PermissionMapper } from "./permission.mapper";
 import { CreatePermissionDto, UpdatePermissionDto, BulkCreatePermissionDto } from "./permission.validation";

@@ -33,7 +33,7 @@ type GuardianWithRelations = {
 };
 
 export class GuardianMapper {
-  static toResponse(guardian: GuardianWithRelations) {
+  static toResponse(guardian: Omit<GuardianWithRelations, "students"> & { students?: unknown[] }) {
     return {
       id: guardian.id,
       branchId: guardian.branchId,

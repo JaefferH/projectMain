@@ -1,78 +1,27 @@
-// src/shared/utils/telegram-link.utils.ts
-import crypto from 'crypto';
-import { prisma } from '@config/prisma';
+import crypto from "crypto";
+import { prisma } from "../../config/prisma";
 
-class TelegramLinkUtils {
-  /**
-   * Generate a temporary link code for a user
-   * Code expires after 10 minutes
-   */
-  static async generateLinkCode(userId: string): Promise<{ code: string; expiresAt: Date }> {
-    // Generate a random 8-character code
-    const code = crypto.randomBytes(4).toString('hex').toUpperCase();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+const hash = (code: string) => crypto.createHash("sha256").update(code).digest("hex");
+type Owner = { userId: string } | { guardianId: string };
 
-    // Store in Redis or database
-    // For simplicity, we'll store in a Map (in production use Redis)
-    linkCodeStore.set(code, { userId, expiresAt });
-
-    // Clean up expired codes
-    this.cleanupExpiredCodes();
-
+/** One-time codes that connect a Telegram chat to a person. Kept in the database, hashed, so they work on any server. */
+export class TelegramLinkUtils {
+  static async generateLinkCode(owner: Owner, minutes = 24 * 60): Promise<{ code: string; expiresAt: Date }> {
+    const random = crypto.randomBytes(5).toString("hex").toUpperCase();
+    const code = "guardianId" in owner ? `GUA-${random}` : random;
+    const expiresAt = new Date(Date.now() + minutes * 60_000);
+    await prisma.$transaction([
+      prisma.telegramLinkCode.deleteMany({ where: { expiresAt: { lt: new Date() } } }),
+      prisma.telegramLinkCode.create({ data: { ...owner, codeHash: hash(code), expiresAt } }),
+    ]);
     return { code, expiresAt };
   }
 
-  /**
-   * Verify and consume a link code
-   */
-  static async verifyLinkCode(code: string): Promise<string | null> {
-    const stored = linkCodeStore.get(code);
-    
-    if (!stored) return null;
-    
-    if (new Date() > stored.expiresAt) {
-      linkCodeStore.delete(code);
-      return null;
-    }
-
-    // Code is valid - consume it
-    linkCodeStore.delete(code);
-    return stored.userId;
-  }
-
-  /**
-   * Link a Telegram chat ID to a user profile
-   */
-  static async linkTelegramAccount(chatId: string, userId: string): Promise<string> {
-    // Update the user profile with the telegram chat ID
-    const profile = await prisma.userProfile.update({
-      where: { userId },
-      data: { telegramChatId: chatId },
-      select: { fullName: true, employeeNumber: true, registrationNumber: true },
-    });
-
-    return profile.fullName;
-  }
-
-  /**
-   * Clean up expired codes
-   */
-  private static cleanupExpiredCodes() {
-    const now = new Date();
-    for (const [code, data] of linkCodeStore.entries()) {
-      if (now > data.expiresAt) {
-        linkCodeStore.delete(code);
-      }
-    }
+  /** Uses the code up: a second attempt with the same code finds nothing. */
+  static async consume(code: string) {
+    const rows = await prisma.telegramLinkCode.findMany({ where: { codeHash: hash(code.trim().toUpperCase()), expiresAt: { gt: new Date() } } });
+    if (!rows[0]) return null;
+    const { count } = await prisma.telegramLinkCode.deleteMany({ where: { codeHash: rows[0].codeHash } });
+    return count ? rows[0] : null;
   }
 }
-
-// In-memory store (use Redis in production)
-const linkCodeStore = new Map<string, { userId: string; expiresAt: Date }>();
-
-// Clean up expired codes every 5 minutes
-setInterval(() => {
-  TelegramLinkUtils['cleanupExpiredCodes']();
-}, 5 * 60 * 1000);
-
-export { TelegramLinkUtils };

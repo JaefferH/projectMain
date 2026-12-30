@@ -1,5 +1,5 @@
 // src/modules/schedule/period/period.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { SchedulePeriodMapper } from "./period.mapper";
 import { CreatePeriodDto, UpdatePeriodDto, BulkCreatePeriodsDto } from "./period.validation";

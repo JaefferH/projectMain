@@ -1,4 +1,4 @@
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { ReportCardMapper } from "./report-card.mapper";
 import { CacheUtils } from "../../../shared/utils/cache.utils";
@@ -34,7 +34,7 @@ class ReportCardService {
     // Check if report card exists and is finalized (can serve from cache)
     const existingCard = await prisma.reportCard.findUnique({
       where: { enrollmentId_academicYearId: { enrollmentId, academicYearId } },
-      select: { id: true, isFinalized: true, enrollment: { select: { studentId: true, classroomId: true } } },
+      select: { id: true, enrollmentId: true, isFinalized: true, enrollment: { select: { studentId: true, classroomId: true } } },
     });
 
     // If finalized, try cache
@@ -69,13 +69,15 @@ class ReportCardService {
     const subjectAssignments = await prisma.teacherAssignment.findMany({ where: { classroomId: enrollment.classroomId, academicTerm: { academicYearId } }, select: { subjectId: true, subject: { select: { id: true, name: true, code: true } }, teacher: { select: { id: true, fullName: true, employeeNumber: true } } } });
     const uniqueSubjects = subjectAssignments.filter((sa, index, self) => self.findIndex(s => s.subjectId === sa.subjectId) === index);
 
-    let reportCard = existingCard;
+    let reportCard: { id: string } | null = existingCard;
     if (!reportCard) {
       reportCard = await prisma.reportCard.create({ data: { enrollmentId, academicYearId }, include: { enrollment: { select: { student: { select: { id: true, fullName: true, registrationNumber: true, photoUrl: true } }, classroom: { select: { id: true, name: true } } } }, academicYear: { select: { id: true, name: true } }, grades: { include: { subject: true, academicTerm: true, teacher: true } } } });
     }
 
     // Calculate grades for each subject per term
     for (const subject of uniqueSubjects) {
+      // A grade line must name its teacher, so a course nobody teaches yet is left out.
+      if (!subject.teacher) continue;
       for (const term of terms) {
         const existingGrade = await prisma.reportCardSubjectGrade.findFirst({ where: { reportCardId: reportCard.id, subjectId: subject.subjectId, academicTermId: term.id } });
         if (!existingGrade) {
@@ -139,7 +141,7 @@ class ReportCardService {
   }
 
   async finalizeReportCard(reportCardId: string, userId: string, data: { homeroomRemarks?: string; principalRemarks?: string; remarks?: string }) {
-    const reportCard = await prisma.reportCard.findUnique({ where: { id: reportCardId }, select: { id: true, isFinalized: true, enrollment: { select: { classroomId: true, studentId: true } } } });
+    const reportCard = await prisma.reportCard.findUnique({ where: { id: reportCardId }, select: { id: true, enrollmentId: true, isFinalized: true, enrollment: { select: { classroomId: true, studentId: true } } } });
     if (!reportCard) throw new AppError("Report card not found.", 404);
     if (reportCard.isFinalized) throw new AppError("Report card is already finalized.", 400);
 
@@ -155,7 +157,7 @@ class ReportCardService {
     });
 
     // Invalidate report card cache
-    await CacheUtils.delete(`reportCard:${reportCard.enrollmentId}:*`);
+    await CacheUtils.invalidatePattern(`reportCard:${reportCard.enrollmentId}:*`);
     return ReportCardMapper.toDetail(updated);
   }
 
