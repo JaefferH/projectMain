@@ -7,7 +7,7 @@ The website can be deployed without a database, but nobody can sign in to the po
 3. **Choose the first administrator's password.** Under **Settings, Environment Variables**, add `ADMIN_INITIAL_PASSWORD` for Production, with a password of at least 8 characters. The username is `admin`, unless you also add `ADMIN_USERNAME`.
 4. **Deploy.** Merge to `main`, or press **Redeploy**. The build creates the tables and the first administrator.
 5. **Check.** `https://YOUR-ADDRESS/api/health` should answer `{"status":"ok","database":"connected"}`.
-6. **Sign in** at `/portal` as `admin`. You are asked for a new password. Then delete `ADMIN_INITIAL_PASSWORD` from Vercel.
+6. **Sign in** at `/portal` as `admin`. You are asked for a new password. Then delete `ADMIN_INITIAL_PASSWORD` from Vercel. If the password is refused, correct `ADMIN_INITIAL_PASSWORD` and redeploy: until the first sign-in, each deploy sets the password to that value.
 7. **Set up the school, in this order:** Academic Setup (year, term, classes), Teachers, Courses, Students. Each new teacher or student gets a username and temporary password, shown once.
 
 If the build stops with a database error, the version that was live stays live.
