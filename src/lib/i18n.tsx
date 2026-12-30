@@ -228,7 +228,7 @@ const dict: Dict = {
     am: "ለኡስታዞች እና ለአስተዳደር ብቻ። ክፍሎችን፣ የተማሪ ተገኝነትን እና እድገትን ለማስተዳደር ይግቡ።",
     ar: "للأساتذة والإدارة فقط. سجّل الدخول لإدارة الصفوف والحضور وتقدّم الطلاب.",
   },
-  "portal.id": { en: "Staff ID or email", am: "የሰራተኛ መለያ ወይም ኢሜይል", ar: "معرّف الموظف أو البريد الإلكتروني" },
+  "portal.id": { en: "Username", am: "የተጠቃሚ ስም", ar: "اسم المستخدم" },
   "portal.password": { en: "Password", am: "የይለፍ ቃል", ar: "كلمة المرور" },
   "portal.signin": { en: "Sign in", am: "ግባ", ar: "تسجيل الدخول" },
   "portal.pending": {
@@ -341,12 +341,10 @@ type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: string) => string; d
 const LanguageContext = createContext<Ctx | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
-
-  useEffect(() => {
+  const [lang, setLangState] = useState<Lang>(() => {
     const stored = window.localStorage.getItem("lang");
-    if (stored === "am" || stored === "en" || stored === "ar") setLangState(stored);
-  }, []);
+    return stored === "am" || stored === "ar" ? stored : "en";
+  });
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l);

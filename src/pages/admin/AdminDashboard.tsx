@@ -1,393 +1,125 @@
 import { useState } from 'react';
-import { useDataStore } from '../../store/useDataStore';
-import { useAppStore } from '../../store/useAppStore';
-import { t } from '../../lib/translations';
-import * as XLSX from 'xlsx';
-import { Users, UserCog, BookOpen, Wallet, Activity, Download, CheckCircle2, XCircle, Clock, TrendingUp, Phone } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { IslamicQuoteBanner } from '../../components/ArabicDecoration';
-
-const CARD = 'glass-card p-6';
+import { Activity, BookOpen, Download, Megaphone, UserCog, UserPlus, Users, Wallet } from 'lucide-react';
+import { IslamicQuoteBanner } from '@/components/ArabicDecoration';
+import { Avatar, Badge, Btn, Empty, ErrorNote, Filter, PageHeader, Panel, Stats, StatusBadge, Table, useAction } from '@/components/portal/ui';
+import { api } from '@/lib/api';
+import { exportWorkbook } from '@/lib/exportWorkbook';
+import { birr } from '@/lib/format';
+import { useI18n } from '@/lib/i18n';
+import { t } from '@/lib/translations';
+import type { LedgerEntry } from '@/lib/types';
+import { useAppStore } from '@/store/useAppStore';
+import { useDataStore } from '@/store/useDataStore';
 
 export default function AdminDashboard() {
-  const { students, teachers, courses, attendance, teacherAttendance, transactions } = useDataStore();
-  const { currentLanguage } = useAppStore();
-  const [attendanceFilter, setAttendanceFilter] = useState<'all' | 'Present' | 'Absent' | 'Permission'>('all');
+  const { students, teachers, courses, classes, overview, term, announcements } = useDataStore();
+  const setScreen = useAppStore((s) => s.setScreen);
+  const { lang } = useI18n();
+  const { busy, error, run } = useAction();
+  const [status, setStatus] = useState('');
 
-  const handleExportAll = () => {
-    const confirmText = window.prompt('Are you sure you want to export all data? Type "I am sure" to confirm.');
-    if (confirmText?.trim().toLowerCase() !== 'i am sure') {
-      alert('Export cancelled.');
-      return;
-    }
+  const due = students.reduce((a, s) => a + (s.fees?.totalFee ?? 0), 0);
+  const paid = students.reduce((a, s) => a + (s.fees?.amountPaid ?? 0), 0);
+  const noTeacher = courses.filter((c) => !c.teacherId).length;
+  const recent = (overview?.recent ?? []).filter((r) => !status || r.status === status).slice(0, 20);
+  const newest = [...students].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6);
 
-    const wb = XLSX.utils.book_new();
+  const steps = [
+    { done: Boolean(term), label: 'Create the academic year and first term', screen: 'admin_academics' },
+    { done: classes.length > 0, label: 'Add your classes and sections', screen: 'admin_academics' },
+    { done: teachers.length > 0, label: 'Add your teachers', screen: 'admin_teachers' },
+    { done: courses.length > 0, label: 'Add courses and assign teachers', screen: 'admin_courses' },
+    { done: students.length > 0, label: 'Register students', screen: 'admin_students' },
+  ] as const;
 
-    const flattenStudents = students.map(s => ({
-      ID: s.id,
-      'Registration Number': s.registrationNumber,
-      'Full Name': s.fullName,
-      'Father Name': s.fathersName,
-      'Mother Name': s.mothersName || '',
-      Phone: s.phone,
-      Address: s.address,
-      'Total Fee': s.totalFee,
-      'Amount Paid': s.amountPaid,
-    }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flattenStudents), 'Students');
-
-    const flattenTeachers = teachers.map(t => ({
-      ID: t.id,
-      'National ID': t.nationalId,
-      'Full Name': t.fullName,
-      Username: t.username,
-      'Father Name': t.fathersName,
-      'Mother Name': t.mothersName || '',
-      Contact: t.contact,
-      'Base Salary': t.baseSalary,
-    }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flattenTeachers), 'Teachers');
-
-    const flattenCourses = courses.map(c => ({
-      ID: c.id,
-      Name: c.name,
-      Schedule: c.schedule,
-      Classroom: c.classroom,
-      Term: c.term,
-      'Teacher ID': c.teacherId || '',
-    }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flattenCourses), 'Courses');
-
-    const flattenFinance = transactions.map(f => ({
-      ID: f.id,
-      Date: f.date,
-      Type: f.type,
-      Category: f.category,
-      Amount: f.amount,
-      Description: f.description,
-    }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flattenFinance), 'Finance Ledger');
-
-    const flattenAttendance = attendance.map(a => ({
-      ID: a.id,
-      Date: a.date,
-      'Student ID': a.studentId,
-      'Course ID': a.courseId,
-      Status: a.status,
-    }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flattenAttendance), 'Student Attendance');
-
-    const flattenTeacherAttendance = teacherAttendance.map(a => ({
-      ID: a.id,
-      Date: a.date,
-      'Teacher ID': a.teacherId,
-      Status: a.status,
-    }));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(flattenTeacherAttendance), 'Teacher Attendance');
-
-    XLSX.writeFile(wb, `Madrasah_Data_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
-  };
-
-  const totalFeeDue = students.reduce((acc, s) => acc + s.totalFee, 0);
-  const totalFeePaid = students.reduce((acc, s) => acc + s.amountPaid, 0);
-  const totalSalaryBudget = teachers.reduce((acc, t) => acc + t.baseSalary, 0);
-
-  const stats = [
-    {
-      label: t('totalStudents', currentLanguage),
-      value: students.length,
-      sub: `${students.filter(s => s.amountPaid === s.totalFee).length} fully paid`,
-      icon: Users,
-      gradient: 'from-blue-500/20 to-blue-600/10',
-      border: 'border-blue-400/20',
-      iconColor: 'text-blue-400',
-    },
-    {
-      label: t('totalTeachers', currentLanguage),
-      value: teachers.length,
-      sub: `ETB ${totalSalaryBudget.toLocaleString()} payroll`,
-      icon: UserCog,
-      gradient: 'from-purple-500/20 to-purple-600/10',
-      border: 'border-purple-400/20',
-      iconColor: 'text-purple-400',
-    },
-    {
-      label: t('activeCourses', currentLanguage),
-      value: courses.length,
-      sub: `${courses.filter(c => c.teacherId).length} with teacher`,
-      icon: BookOpen,
-      gradient: 'from-amber-500/20 to-amber-600/10',
-      border: 'border-amber-400/20',
-      iconColor: 'text-[#d4af37]',
-    },
-    {
-      label: t('revenueBalance', currentLanguage),
-      value: `ETB ${totalFeePaid.toLocaleString()}`,
-      sub: `of ETB ${totalFeeDue.toLocaleString()} due`,
-      icon: Wallet,
-      gradient: 'from-emerald-500/20 to-emerald-600/10',
-      border: 'border-emerald-400/20',
-      iconColor: 'text-emerald-400',
-    },
-    {
-      label: t('attendancePercentage', currentLanguage),
-      value: attendance.length > 0
-        ? `${Math.round((attendance.filter(a => a.status === 'Present').length / attendance.length) * 100)}%`
-        : '—',
-      sub: `${attendance.length} records logged`,
-      icon: Activity,
-      gradient: 'from-rose-500/20 to-rose-600/10',
-      border: 'border-rose-400/20',
-      iconColor: 'text-rose-400',
-    },
-  ];
-
-  // Recent attendance for mini audit panel
-  const recentAttendance = [...attendance]
-    .filter(a => attendanceFilter === 'all' || a.status === attendanceFilter)
-    .slice(-20)
-    .reverse();
+  const exportAll = () =>
+    run(async () => {
+      const ledger = await api.get<LedgerEntry[]>('/portal/ledger');
+      await exportWorkbook('School_data', {
+        Students: students.map((s) => ({ ID: s.registrationNumber, Name: s.fullName, Father: s.fathersName, Class: s.className, Teacher: s.leadTeacherName, Guardian: s.guardian?.name, 'Guardian phone': s.guardian?.phone, Fee: s.fees?.totalFee, Paid: s.fees?.amountPaid, Balance: s.fees?.balance })),
+        Teachers: teachers.map((x) => ({ No: x.employeeNumber, Name: x.fullName, Username: x.username, 'National ID': x.nationalId, Phone: x.phone, Salary: x.baseSalary })),
+        Classes: classes.map((c) => ({ Class: c.name, Students: c.studentCount, Capacity: c.capacity, Homeroom: c.homeroomTeacherName })),
+        Courses: courses.map((c) => ({ Code: c.code, Course: c.name, Class: c.className, Teacher: c.teacherName, Schedule: c.schedule, Room: c.room, Students: c.studentCount })),
+        Ledger: ledger.map((e) => ({ Date: e.date, Type: e.type, Category: e.category, Description: e.description, Amount: e.amount, Reference: e.reference })),
+      });
+    }, 'Export downloaded', false);
 
   return (
-    <div className="space-y-6">
-      {/* ── Islamic Calligraphy Banner & Export Row ── */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex-1 w-full">
-          <IslamicQuoteBanner />
-        </div>
+    <div className="space-y-5">
+      <IslamicQuoteBanner />
+      <PageHeader icon={Activity} title={t('dashboard', lang)} sub={term ? `${term.name}, ${term.yearName}` : 'No active term'}>
+        <Btn icon={Download} busy={busy} onClick={exportAll}>Export all data</Btn>
+        <Btn kind="gold" icon={UserPlus} onClick={() => setScreen('admin_students')}>Register student</Btn>
+      </PageHeader>
+      <ErrorNote>{error}</ErrorNote>
+
+      {steps.some((s) => !s.done) && (
+        <Panel title="Set up the school">
+          <ol className="space-y-2">
+            {steps.map((s, i) => (
+              <li key={s.label} className="flex items-center justify-between gap-3 text-sm">
+                <span className={s.done ? 'text-white/50 line-through' : 'text-white'}>{i + 1}. {s.label}</span>
+                {s.done ? <Badge tone="green">Done</Badge> : <Btn small onClick={() => setScreen(s.screen)}>Open</Btn>}
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      )}
+
+      <Stats
+        items={[
+          { label: t('totalStudents', lang), value: students.length, sub: `${students.filter((s) => s.fees && s.fees.totalFee > 0 && s.fees.balance <= 0).length} fully paid`, icon: Users, tone: 'blue' },
+          { label: t('totalTeachers', lang), value: teachers.length, sub: `${birr(teachers.reduce((a, x) => a + x.baseSalary, 0))} monthly payroll`, icon: UserCog, tone: 'gold' },
+          { label: t('activeCourses', lang), value: courses.length, sub: noTeacher ? `${noTeacher} without a teacher` : `in ${classes.length} class(es)`, icon: BookOpen, tone: noTeacher ? 'amber' : 'gold' },
+          { label: 'Fees collected this term', value: birr(paid), sub: `of ${birr(due)}`, icon: Wallet, tone: 'green' },
+          { label: t('attendancePercentage', lang), value: overview?.rate == null ? '–' : `${overview.rate}%`, sub: overview?.total ? `${overview.total} records this term` : 'No records this term', icon: Activity, tone: 'red' },
+        ]}
+      />
+
+      <div className="grid lg:grid-cols-2 gap-5">
+        <Panel title="Classes" icon={BookOpen} action={<Btn small onClick={() => setScreen('admin_academics')}>Manage</Btn>}>
+          {classes.length === 0 ? <Empty>No classes yet.</Empty> : (
+            <ul className="space-y-3">
+              {classes.slice(0, 8).map((c) => (
+                <li key={c.id} className="text-sm">
+                  <div className="flex justify-between gap-3"><span className="text-white font-medium">{c.name}</span><span className="text-white/65">{c.studentCount}{c.capacity ? ` of ${c.capacity}` : ''} students</span></div>
+                  {c.capacity && <div className="hifz-progress-bar mt-1.5"><div className="hifz-progress-fill" style={{ width: `${Math.min(100, (c.studentCount / c.capacity) * 100)}%` }} /></div>}
+                </li>
+              ))}
+              {classes.length > 8 && <li className="text-xs text-white/55">and {classes.length - 8} more</li>}
+            </ul>
+          )}
+        </Panel>
+        <Panel title="Newest students" icon={Users} action={<Btn small onClick={() => setScreen('admin_students')}>See all</Btn>}>
+          {newest.length === 0 ? <Empty>No students yet.</Empty> : (
+            <ul className="space-y-2.5">
+              {newest.map((s) => (
+                <li key={s.id} className="flex items-center gap-3 text-sm">
+                  <Avatar name={s.fullName} />
+                  <span className="flex-1 min-w-0"><span className="block text-white font-medium truncate">{s.fullName}</span><span className="text-xs text-[#d4af37] font-mono">{s.registrationNumber}</span></span>
+                  <span className="text-white/65 text-xs">{s.className}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
       </div>
 
-      <div className="flex justify-end">
-        <button
-          onClick={handleExportAll}
-          className="btn-gold flex items-center gap-2 px-5 py-2.5 rounded-xl shadow-lg text-xs"
-        >
-          <Download size={16} /> Export All Institute Data
-        </button>
-      </div>
-
-      {/* ── KPI Stats ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-        {stats.map((stat, index) => {
-          const Icon = stat.icon;
-          return (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.08 }}
-              key={index}
-              className={`relative overflow-hidden rounded-xl border ${stat.border} p-5 bg-gradient-to-br ${stat.gradient} backdrop-blur-xl`}
-            >
-              <div className="flex items-start justify-between mb-3">
-                <div className={`p-2.5 rounded-lg bg-white/5 ${stat.iconColor}`}>
-                  <Icon size={20} />
-                </div>
-                <TrendingUp size={14} className="text-white/20 mt-1" />
-              </div>
-              <p className="text-white/60 text-xs font-medium mb-1">{stat.label}</p>
-              <h3 className="text-2xl font-bold text-white">{stat.value}</h3>
-              <p className="text-white/40 text-xs mt-1">{stat.sub}</p>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      {/* ── Student & Teacher Summary Cards ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-        {/* Student Summary */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
-          className={CARD}
-        >
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-blue-400/10 text-blue-400"><Users size={18} /></div>
-              <h3 className="text-[#d4af37] font-semibold text-base">Student Summary</h3>
-            </div>
-            <span className="text-white/40 text-xs">{students.length} total</span>
-          </div>
-          <div className="grid grid-cols-3 gap-3 mb-5">
-            {[
-              { label: 'Active', value: students.length, color: 'text-emerald-400' },
-              { label: 'Fully Paid', value: students.filter(s => s.amountPaid >= s.totalFee).length, color: 'text-[#d4af37]' },
-              { label: 'Pending', value: students.filter(s => s.amountPaid < s.totalFee).length, color: 'text-red-400' },
-            ].map(m => (
-              <div key={m.label} className="bg-white/5 rounded-lg p-3 text-center border border-white/5">
-                <p className={`text-xl font-bold ${m.color}`}>{m.value}</p>
-                <p className="text-white/50 text-xs mt-0.5">{m.label}</p>
-              </div>
+      <Panel title="Latest attendance" icon={Activity} action={<Filter label="Status" value={status} onChange={setStatus} options={[['', 'All records'], ['Present', 'Present'], ['Absent', 'Absent'], ['Permission', 'Permission']]} />}>
+        {recent.length === 0 ? <Empty>No attendance records to show.</Empty> : (
+          <Table label="Latest attendance" head={['Student', 'Course', 'Date', 'Status']}>
+            {recent.map((r) => (
+              <tr key={r.id}><td className="text-white font-medium">{r.studentName}</td><td>{r.courseName}</td><td className="whitespace-nowrap">{r.date}</td><td><StatusBadge status={r.status} /></td></tr>
             ))}
-          </div>
-          <div className="space-y-2">
-            {students.slice(0, 4).map(s => (
-              <div key={s.id} className="flex items-center justify-between py-2 border-b border-white/5 hover:bg-white/5 transition-colors rounded px-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-full bg-[#d4af37]/20 text-[#d4af37] flex items-center justify-center font-bold text-xs shrink-0">
-                    {s.fullName.charAt(0)}
-                  </div>
-                  <div>
-                    <p className="text-white text-sm font-medium leading-none">{s.fullName}</p>
-                    <p className="text-white/40 text-xs mt-0.5">{s.registrationNumber}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Phone size={12} className="text-white/30" />
-                  <span className="text-emerald-100 text-xs">{s.phone}</span>
-                </div>
-              </div>
-            ))}
-            {students.length > 4 && (
-              <p className="text-white/30 text-xs text-center pt-1">+{students.length - 4} more students</p>
-            )}
-          </div>
-        </motion.div>
-
-        {/* Teacher Summary */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}
-          className={CARD}
-        >
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-purple-400/10 text-purple-400"><UserCog size={18} /></div>
-              <h3 className="text-[#d4af37] font-semibold text-base">Teacher Summary</h3>
-            </div>
-            <span className="text-white/40 text-xs">{teachers.length} total</span>
-          </div>
-          <div className="grid grid-cols-3 gap-3 mb-5">
-            {[
-              { label: 'Active', value: teachers.length, color: 'text-emerald-400' },
-              { label: 'Assigned', value: teachers.filter(t => (t.assignedCourseIds || []).length > 0).length, color: 'text-[#d4af37]' },
-              { label: 'Courses', value: courses.length, color: 'text-purple-400' },
-            ].map(m => (
-              <div key={m.label} className="bg-white/5 rounded-lg p-3 text-center border border-white/5">
-                <p className={`text-xl font-bold ${m.color}`}>{m.value}</p>
-                <p className="text-white/50 text-xs mt-0.5">{m.label}</p>
-              </div>
-            ))}
-          </div>
-          <div className="space-y-2">
-            {teachers.slice(0, 4).map(tc => (
-              <div key={tc.id} className="flex items-center justify-between py-2 border-b border-white/5 hover:bg-white/5 transition-colors rounded px-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-full bg-purple-400/20 text-purple-400 flex items-center justify-center font-bold text-xs shrink-0">
-                    {tc.fullName.charAt(0)}
-                  </div>
-                  <div>
-                    <p className="text-white text-sm font-medium leading-none">{tc.fullName}</p>
-                    <p className="text-white/40 text-xs mt-0.5">@{tc.username}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Phone size={12} className="text-white/30" />
-                  <span className="text-emerald-100 text-xs">{tc.contact}</span>
-                </div>
-              </div>
-            ))}
-            {teachers.length > 4 && (
-              <p className="text-white/30 text-xs text-center pt-1">+{teachers.length - 4} more teachers</p>
-            )}
-          </div>
-        </motion.div>
-      </div>
-
-      {/* ── Attendance Audit Panel ── */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}
-        className={CARD}
-      >
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-5">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-[#d4af37]/10 text-[#d4af37]"><Activity size={18} /></div>
-            <h3 className="text-[#d4af37] font-semibold text-base">Attendance Audit</h3>
-          </div>
-          <div className="flex gap-2 flex-wrap">
-            {(['all', 'Present', 'Absent', 'Permission'] as const).map(f => (
-              <button
-                key={f}
-                onClick={() => setAttendanceFilter(f)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  attendanceFilter === f
-                    ? 'bg-[#d4af37] text-[#064e3b]'
-                    : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                {f === 'all' ? 'All Records' : f}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {attendance.length === 0 ? (
-          <div className="py-12 text-center text-white/30 text-sm">
-            No attendance records yet. Teachers submit attendance from their portal.
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-xl border border-white/10">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/5">
-                  <th className="p-4 text-[#d4af37] font-semibold text-sm">Student</th>
-                  <th className="p-4 text-[#d4af37] font-semibold text-sm">Course</th>
-                  <th className="p-4 text-[#d4af37] font-semibold text-sm">Date</th>
-                  <th className="p-4 text-[#d4af37] font-semibold text-sm text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentAttendance.map((rec) => {
-                  const student = students.find(s => s.id === rec.studentId);
-                  const course = courses.find(c => c.id === rec.courseId);
-                  return (
-                    <tr key={rec.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                      <td className="p-4 text-white text-sm font-medium">{student?.fullName ?? rec.studentId}</td>
-                      <td className="p-4 text-emerald-100 text-sm">{course?.name ?? rec.courseId}</td>
-                      <td className="p-4 text-emerald-100 text-sm">{rec.date}</td>
-                      <td className="p-4 text-center">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 w-fit mx-auto ${
-                          rec.status === 'Present' ? 'bg-emerald-400/15 text-emerald-400' :
-                          rec.status === 'Absent' ? 'bg-red-400/15 text-red-400' :
-                          'bg-amber-400/15 text-amber-400'
-                        }`}>
-                          {rec.status === 'Present' ? <CheckCircle2 size={12} /> : rec.status === 'Absent' ? <XCircle size={12} /> : <Clock size={12} />}
-                          {rec.status}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          </Table>
         )}
-      </motion.div>
+      </Panel>
 
-      {/* ── Recent Enrollments ── */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }}
-        className={CARD}
-      >
-        <div className="flex items-center gap-3 mb-5">
-          <div className="p-2 rounded-lg bg-emerald-400/10 text-emerald-400"><Users size={18} /></div>
-          <h3 className="text-[#d4af37] font-semibold text-base">Recent Enrollments</h3>
-        </div>
-        <div className="space-y-2">
-          {students.slice(-6).reverse().map(student => (
-            <div key={student.id} className="flex justify-between items-center p-3 hover:bg-white/5 rounded-lg transition-colors border border-transparent hover:border-white/5">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-[#d4af37]/20 text-[#d4af37] flex items-center justify-center font-bold text-sm">
-                  {student.fullName.charAt(0)}
-                </div>
-                <div>
-                  <p className="text-white font-semibold text-sm">{student.fullName}</p>
-                  <p className="text-white/40 text-xs">{student.registrationNumber}</p>
-                </div>
-              </div>
-              <span className="text-xs font-bold bg-emerald-400/15 text-emerald-400 px-2.5 py-1 rounded-full">New</span>
-            </div>
-          ))}
-        </div>
-      </motion.div>
+      <Panel title="Announcements" icon={Megaphone} action={<Btn small onClick={() => setScreen('admin_announcements')}>Manage</Btn>}>
+        {announcements.length === 0 ? <Empty>Nothing announced yet.</Empty> : (
+          <ul className="space-y-2 text-sm">{announcements.slice(0, 4).map((a) => <li key={a.id} className="flex justify-between gap-3"><span className="text-white">{a.title}</span><span className="text-white/55 whitespace-nowrap">{a.date}</span></li>)}</ul>
+        )}
+      </Panel>
     </div>
   );
 }

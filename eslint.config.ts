@@ -11,8 +11,9 @@ export default defineConfig([
   // Ignore generated/build files
   {
     ignores: [
-      "dist/**",
-      "node_modules/**",
+      "**/dist/**",
+      "**/node_modules/**",
+      ".vercel/**",
       "coverage/**",
     ],
   },
@@ -68,25 +69,14 @@ export default defineConfig([
       ],
 
       "react/no-unescaped-entities": "off",
+      "react/prop-types": "off", // TypeScript checks props
     },
   },
 
-  // ==========================
-  // Legacy Express backend
-  // ==========================
+  // Build scripts and the Vercel function
   {
-    files: ["server/**/*.js"],
-
-    languageOptions: {
-      globals: {
-        ...globals.node,
-      },
-    },
-
-    rules: {
-      "@typescript-eslint/no-require-imports": "off",
-      "@typescript-eslint/no-unused-vars": "warn",
-    },
+    files: ["scripts/**/*.mjs", "api/**/*.js"],
+    languageOptions: { globals: { ...globals.node } },
   },
 
   prettier,
