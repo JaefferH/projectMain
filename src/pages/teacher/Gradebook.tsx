@@ -1,246 +1,109 @@
-import { useState, useEffect } from 'react';
-import { useDataStore } from '../../store/useDataStore';
-import { useAppStore } from '../../store/useAppStore';
-import StudentDossier from '../../components/StudentDossier';
-import type { Student } from '../../lib/sampleData';
-import { GraduationCap, BookCheck, CheckCircle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useCallback, useEffect, useState } from 'react';
+import { Download, GraduationCap, Save } from 'lucide-react';
+import { INPUT } from '@/components/SlideModal';
+import { Badge, Btn, Empty, ErrorNote, Filter, Loading, PageHeader, Stats, Table, useAction } from '@/components/portal/ui';
+import { api } from '@/lib/api';
+import { exportWorkbook } from '@/lib/exportWorkbook';
+import { SLOTS } from '@/lib/format';
+import type { Grade, Slot } from '@/lib/types';
+import { useDataStore } from '@/store/useDataStore';
 
-const PANEL = 'glass-card';
-const INPUT = 'w-full py-1.5 px-2 bg-black/30 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#d4af37]/50 text-center text-white text-sm';
+type Row = Record<Slot | 'comment', string>;
+const EMPTY: Row = { quiz1: '', quiz2: '', midExam: '', finalExam: '', comment: '' };
+const total = (r: Row) => Math.round(SLOTS.reduce((a, s) => a + Number(r[s.key] || 0), 0) * 100) / 100;
+const complete = (r: Row) => SLOTS.every((s) => r[s.key] !== '');
 
+/** Used by teachers for their own courses, and by administrators for any course. */
 export default function Gradebook() {
-  const { currentUser } = useAppStore();
-  const { students, courses, grades, updateGrades } = useDataStore();
-  const [selectedCourse, setSelectedCourse] = useState('');
-  const [viewingDossier, setViewingDossier] = useState<Student | null>(null);
-  const [submitted, setSubmitted] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const { courses, students } = useDataStore();
+  const { busy, error, run, clearError } = useAction();
+  const [chosen, setCourseId] = useState('');
+  const course = courses.find((c) => c.id === chosen) ?? courses[0];
+  const courseId = course?.id;
+  const [rows, setRows] = useState<Record<string, Row> | null>(null);
+  const [changed, setChanged] = useState(false);
+  const [readError, setReadError] = useState('');
 
-  const myCourses = courses.filter(c => c.teacherId === currentUser?.id);
-  const activeCourseId = selectedCourse || (myCourses.length > 0 ? myCourses[0].id : '');
-  const classStudents = students.filter(s => s.enrolledCourseIds.includes(activeCourseId));
-
-  // Local grade state keyed by studentId
-  const [localGrades, setLocalGrades] = useState<Record<string, {
-    quiz1: number | ''; quiz2: number | ''; midExam: number | ''; finalExam: number | ''; comment: string;
-  }>>({});
-
-  // Load saved grades whenever course or grades store changes
-  useEffect(() => {
-    const loaded: typeof localGrades = {};
-    classStudents.forEach(s => {
-      const existing = grades.find(g => g.studentId === s.id && g.courseId === activeCourseId);
-      loaded[s.id] = {
-        quiz1: existing?.scores?.quiz1 ?? '',
-        quiz2: existing?.scores?.quiz2 ?? '',
-        midExam: existing?.scores?.midExam ?? '',
-        finalExam: existing?.scores?.finalExam ?? '',
-        comment: existing?.comments ?? '',
-      };
-    });
-    setLocalGrades(loaded);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCourseId, grades.length]);
-
-  const handleScoreChange = (id: string, field: 'quiz1' | 'quiz2' | 'midExam' | 'finalExam', val: string, max: number) => {
-    const score = val === '' ? '' : Number(val);
-    if (score !== '' && (score < 0 || score > max)) return;
-    setLocalGrades(prev => {
-      const cur = prev[id] || { quiz1: '', quiz2: '', midExam: '', finalExam: '', comment: '' };
-      return { ...prev, [id]: { ...cur, [field]: score } };
-    });
+  const show = (grades: Grade[]) => {
+    setRows(Object.fromEntries(grades.map((g) => [g.studentId, { ...Object.fromEntries(SLOTS.map((s) => [s.key, g.scores[s.key]?.toString() ?? ''])), comment: g.comment } as Row])));
+    setChanged(false);
   };
+  const read = useCallback(async () => {
+    if (!courseId) return;
+    setRows(null);
+    setReadError('');
+    clearError();
+    try {
+      show(await api.get<Grade[]>(`/portal/grades?courseId=${courseId}`));
+    } catch (e) {
+      setReadError((e as Error).message);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId]);
+  useEffect(() => void read(), [read]);
 
-  const handleCommentChange = (id: string, comment: string) => {
-    setLocalGrades(prev => {
-      const cur = prev[id] || { quiz1: '', quiz2: '', midExam: '', finalExam: '', comment: '' };
-      return { ...prev, [id]: { ...cur, comment } };
+  const list = students.filter((s) => s.classId === course?.classId);
+  const rowOf = (id: string) => rows?.[id] ?? EMPTY;
+  const done = list.filter((s) => complete(rowOf(s.id)));
+  const edit = (id: string, key: keyof Row, value: string) => {
+    setRows({ ...rows, [id]: { ...rowOf(id), [key]: value } });
+    setChanged(true);
+  };
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const records = list.map((s) => {
+      const r = rowOf(s.id);
+      return { studentId: s.id, comment: r.comment, ...Object.fromEntries(SLOTS.map((x) => [x.key, r[x.key] === '' ? null : Number(r[x.key])])) };
     });
-  };
-
-  const calculateTotal = (id: string) => {
-    const s = localGrades[id];
-    if (!s) return 0;
-    return (Number(s.quiz1) || 0) + (Number(s.quiz2) || 0) + (Number(s.midExam) || 0) + (Number(s.finalExam) || 0);
-  };
-
-  const getGrade = (total: number) => {
-    if (total >= 90) return { label: 'A+', color: 'text-emerald-400' };
-    if (total >= 80) return { label: 'A', color: 'text-emerald-400' };
-    if (total >= 70) return { label: 'B', color: 'text-blue-400' };
-    if (total >= 60) return { label: 'C', color: 'text-[#d4af37]' };
-    if (total >= 50) return { label: 'D', color: 'text-amber-500' };
-    return { label: 'F', color: 'text-red-400' };
-  };
-
-  const handleSave = async () => {
-    if (!activeCourseId || classStudents.length === 0) return;
-    setSaving(true);
-    const records = classStudents.map(s => {
-      const g = localGrades[s.id] || { quiz1: 0, quiz2: 0, midExam: 0, finalExam: 0, comment: '' };
-      const total = (Number(g.quiz1) || 0) + (Number(g.quiz2) || 0) + (Number(g.midExam) || 0) + (Number(g.finalExam) || 0);
-      const existing = grades.find(gr => gr.studentId === s.id && gr.courseId === activeCourseId);
-      return {
-        id: existing?.id || `grd_${s.id}_${activeCourseId}`,
-        studentId: s.id,
-        courseId: activeCourseId,
-        scores: {
-          quiz1: Number(g.quiz1) || 0,
-          quiz2: Number(g.quiz2) || 0,
-          midExam: Number(g.midExam) || 0,
-          finalExam: Number(g.finalExam) || 0,
-        },
-        totalScore: total,
-        comments: g.comment || '',
-      };
-    });
-    await updateGrades(records);
-    setSaving(false);
-    setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 2500);
+    const saved = await run(() => api.put<Grade[]>('/portal/grades', { courseId, records }), 'Grades saved', false);
+    if (saved) show(saved);
   };
 
   return (
-    <div className="space-y-6">
-      {/* Controls Bar */}
-      <div className={`${PANEL} p-5 flex flex-col md:flex-row gap-4 justify-between items-start md:items-center`}>
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-[#d4af37]/10 text-[#d4af37]">
-            <GraduationCap size={20} />
-          </div>
-          <div>
-            <h2 className="text-white font-bold text-sm">Gradebook</h2>
-            <p className="text-white/40 text-xs">Enter marks and save — synced to database</p>
-          </div>
-        </div>
-        <div className="flex gap-3 flex-wrap w-full md:w-auto">
-          <select
-            value={activeCourseId}
-            onChange={e => setSelectedCourse(e.target.value)}
-            className="flex-1 md:w-64 py-2.5 px-4 bg-black/30 border border-[#d4af37]/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-[#d4af37]/50 text-sm font-medium [&>option]:bg-[#064e3b]"
-          >
-            {myCourses.map(c => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-            {myCourses.length === 0 && <option value="">No courses assigned</option>}
-          </select>
-          <button
-            onClick={handleSave}
-            disabled={classStudents.length === 0 || saving}
-            className="flex items-center gap-2 bg-gradient-to-r from-[#d4af37] to-[#b8962e] text-[#064e3b] px-6 py-2.5 rounded-xl font-bold shadow-[0_0_15px_rgba(212,175,55,0.3)] hover:scale-105 transition-all disabled:opacity-40 disabled:cursor-not-allowed text-sm"
-          >
-            <BookCheck size={16} />
-            {saving ? 'Saving...' : 'Save Grades'}
-          </button>
-        </div>
-      </div>
-
-      {/* Success Banner */}
-      <AnimatePresence>
-        {submitted && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className="flex items-center gap-3 bg-emerald-400/10 border border-emerald-400/25 rounded-xl px-5 py-3 text-emerald-400 text-sm font-medium"
-          >
-            <CheckCircle size={18} />
-            Grades for {classStudents.length} students saved successfully to the database!
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Grades Table */}
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}
-        className={`${PANEL} p-0 overflow-hidden`}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-[#d4af37]/15 bg-black/40">
-                <th className="p-4 text-[#d4af37] font-semibold text-sm">Student Name</th>
-                <th className="p-4 text-[#d4af37] font-semibold text-sm text-center w-24">Quiz 1 /15</th>
-                <th className="p-4 text-[#d4af37] font-semibold text-sm text-center w-24">Quiz 2 /15</th>
-                <th className="p-4 text-[#d4af37] font-semibold text-sm text-center w-24">Mid /30</th>
-                <th className="p-4 text-[#d4af37] font-semibold text-sm text-center w-24">Final /40</th>
-                <th className="p-4 text-[#d4af37] font-semibold text-sm text-center w-20">Total</th>
-                <th className="p-4 text-[#d4af37] font-semibold text-sm text-center w-16">Grade</th>
-                <th className="p-4 text-[#d4af37] font-semibold text-sm">Comments</th>
-              </tr>
-            </thead>
-            <tbody>
-              {classStudents.map((student, idx) => {
-                const total = calculateTotal(student.id);
-                const gradeInfo = getGrade(total);
+    <div className="space-y-5">
+      <PageHeader icon={GraduationCap} title="Assessments & Gradebook" sub={course ? `${course.name}, ${course.className}` : undefined}>
+        {course && <Filter label="Course" value={course.id} onChange={setCourseId} options={courses.map((c) => [c.id, `${c.name}, ${c.className}`])} />}
+        {course && rows && <Btn icon={Download} onClick={() => exportWorkbook(`Grades_${course.name}`, { Grades: list.map((s) => ({ ID: s.registrationNumber, Name: s.fullName, ...Object.fromEntries(SLOTS.map((x) => [x.label, rowOf(s.id)[x.key]])), Total: total(rowOf(s.id)), Comment: rowOf(s.id).comment })) })}>Export</Btn>}
+      </PageHeader>
+      <ErrorNote>{readError || error}</ErrorNote>
+      {!course ? <div className="glass-card"><Empty>There are no courses this term yet.</Empty></div> : !rows && !readError ? <Loading /> : list.length === 0 ? <div className="glass-card"><Empty>No students in {course.className} yet.</Empty></div> : rows && (
+        <>
+          <Stats
+            items={[
+              { label: 'Students', value: list.length, icon: GraduationCap, tone: 'blue' },
+              { label: 'Fully graded', value: `${done.length} of ${list.length}`, icon: Save, tone: 'gold' },
+              { label: 'Class average', value: done.length ? Math.round((done.reduce((a, s) => a + total(rowOf(s.id)), 0) / done.length) * 10) / 10 : '–', sub: 'Fully graded students', icon: GraduationCap, tone: 'green' },
+            ]}
+          />
+          <form onSubmit={save} className="glass-card p-4 sm:p-5 space-y-4">
+            <Table label="Gradebook" head={['Student', ...SLOTS.map((s) => `${s.label} /${s.max}`), { label: 'Total', end: true }, 'Comment']}>
+              {list.map((s) => {
+                const r = rowOf(s.id);
                 return (
-                  <motion.tr key={student.id}
-                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(idx * 0.03, 0.4) }}
-                    className="border-b border-white/5 hover:bg-white/5 transition-colors"
-                  >
-                    <td className="p-4 font-semibold text-white">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#d4af37]/20 text-[#d4af37] flex items-center justify-center font-bold text-xs shrink-0">
-                          {student.fullName.charAt(0)}
-                        </div>
-                        <button
-                          onClick={() => setViewingDossier(student)}
-                          className="text-left hover:text-[#d4af37] underline-offset-4 hover:underline transition-all outline-none"
-                        >
-                          <p className="text-white text-sm font-semibold">{student.fullName}</p>
-                          <p className="text-white/40 text-xs">{student.registrationNumber}</p>
-                        </button>
-                      </div>
-                    </td>
-                    <td className="p-3">
-                      <input type="number" min="0" max="15" placeholder="0"
-                        value={localGrades[student.id]?.quiz1 ?? ''}
-                        onChange={e => handleScoreChange(student.id, 'quiz1', e.target.value, 15)}
-                        className={INPUT} />
-                    </td>
-                    <td className="p-3">
-                      <input type="number" min="0" max="15" placeholder="0"
-                        value={localGrades[student.id]?.quiz2 ?? ''}
-                        onChange={e => handleScoreChange(student.id, 'quiz2', e.target.value, 15)}
-                        className={INPUT} />
-                    </td>
-                    <td className="p-3">
-                      <input type="number" min="0" max="30" placeholder="0"
-                        value={localGrades[student.id]?.midExam ?? ''}
-                        onChange={e => handleScoreChange(student.id, 'midExam', e.target.value, 30)}
-                        className={INPUT} />
-                    </td>
-                    <td className="p-3">
-                      <input type="number" min="0" max="40" placeholder="0"
-                        value={localGrades[student.id]?.finalExam ?? ''}
-                        onChange={e => handleScoreChange(student.id, 'finalExam', e.target.value, 40)}
-                        className={INPUT} />
-                    </td>
-                    <td className="p-4 text-center">
-                      <span className="font-bold text-white text-sm">{total}</span>
-                      <span className="text-white/40 text-xs">/100</span>
-                    </td>
-                    <td className="p-4 text-center">
-                      <span className={`font-black text-base ${gradeInfo.color}`}>{gradeInfo.label}</span>
-                    </td>
-                    <td className="p-3">
-                      <input
-                        type="text"
-                        placeholder="Add comment..."
-                        value={localGrades[student.id]?.comment ?? ''}
-                        onChange={e => handleCommentChange(student.id, e.target.value)}
-                        className="w-full py-1.5 px-3 bg-black/30 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#d4af37]/50 text-white text-sm placeholder-white/30"
-                      />
-                    </td>
-                  </motion.tr>
+                  <tr key={s.id}>
+                    <td className="min-w-40"><span className="block text-white font-medium">{s.fullName}</span><span className="text-xs text-[#d4af37] font-mono">{s.registrationNumber}</span></td>
+                    {SLOTS.map((x) => (
+                      <td key={x.key}>
+                        <input
+                          type="number" inputMode="decimal" min="0" max={x.max} step="0.01" aria-label={`${x.label} for ${s.fullName}`}
+                          value={r[x.key]} onChange={(e) => edit(s.id, x.key, e.target.value)} className={`${INPUT} !w-20 !px-2 text-center`}
+                        />
+                      </td>
+                    ))}
+                    <td className="text-end font-bold text-[#d4af37] tabular-nums">{total(r)}{!complete(r) && <span className="block text-[11px] font-normal text-white/50">so far</span>}</td>
+                    <td><input type="text" maxLength={500} aria-label={`Comment for ${s.fullName}`} value={r.comment} onChange={(e) => edit(s.id, 'comment', e.target.value)} className={`${INPUT} !min-w-44`} /></td>
+                  </tr>
                 );
               })}
-              {classStudents.length === 0 && (
-                <tr><td colSpan={8} className="p-10 text-center text-white/30 text-sm">No students enrolled in this course.</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </motion.div>
-
-      <StudentDossier student={viewingDossier} onClose={() => setViewingDossier(null)} />
+            </Table>
+            <div className="flex flex-wrap items-center gap-3">
+              <Btn type="submit" kind="gold" icon={Save} busy={busy} disabled={!changed}>Save grades</Btn>
+              <Badge tone={changed ? 'amber' : 'grey'}>{changed ? 'Not saved yet' : 'All changes saved'}</Badge>
+              <span className="text-xs text-white/55">Leave a mark empty until the test has been taken.</span>
+            </div>
+          </form>
+        </>
+      )}
     </div>
   );
 }

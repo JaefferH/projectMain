@@ -1,8 +1,8 @@
 // src/modules/finance/revenue/revenue.routes.ts
 import { Router } from "express";
 import { revenueController } from "./revenue.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { createRevenueCategorySchema, updateRevenueCategorySchema, createRevenueSchema, updateRevenueSchema } from "./revenue.validation";
 import { SYSTEM_ROLES } from "../../../shared/constants/roles";
 

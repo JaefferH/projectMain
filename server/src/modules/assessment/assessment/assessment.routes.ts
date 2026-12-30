@@ -1,8 +1,8 @@
 // src/modules/assessment/assessment/assessment.routes.ts
 import { Router } from "express";
 import { assessmentController } from "./assessment.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { 
   createAssessmentSchema, 
   createAssessmentResultsSchema, 

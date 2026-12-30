@@ -1,8 +1,8 @@
 // src/modules/communication/communication.routes.ts
 import { Router } from "express";
 import { communicationController } from "./communication.controller";
-import { authenticate } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { sendGuardianMessageSchema, sendBulkGuardianMessageSchema } from "./communication.validation";
 
 const router = Router();

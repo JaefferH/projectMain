@@ -12,14 +12,14 @@ type HomeroomTeacherWithRelations = {
     id: string;
     fullName: string;
     employeeNumber: string | null;
-    phone: string | null;
-    email: string | null;
-    photoUrl: string | null;
+    phone?: string | null;
+    email?: string | null;
+    photoUrl?: string | null;
   };
   classroom?: {
     id: string;
     name: string;
-    capacity: number | null;
+    capacity?: number | null;
     branch?: {
       id: string;
       name: string;
@@ -31,9 +31,9 @@ type HomeroomTeacherWithRelations = {
   academicTerm?: {
     id: string;
     name: string;
-    type: string;
-    startDate: Date;
-    endDate: Date;
+    type?: string;
+    startDate?: Date;
+    endDate?: Date;
     academicYear?: {
       id: string;
       name: string;
@@ -69,7 +69,7 @@ export class HomeroomTeacherMapper {
         capacity: assignment.classroom.capacity,
         branchName: assignment.classroom.branch?.name,
         studentCount: assignment.classroom._count?.studentEnrollments || 0,
-        attendanceSessionCount: assignment.classroom._count?.attendanceSessions || 0,
+        attendanceSessionCount: assignment._count?.attendanceSessions || 0,
       } : undefined,
       academicTerm: assignment.academicTerm ? {
         id: assignment.academicTerm.id,

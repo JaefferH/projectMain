@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect } from "react";
-import { Lock, Eye, EyeOff, Globe, ChevronDown, Check, Shield, GraduationCap, UserCheck, Sparkles } from "lucide-react";
+import { Lock, Eye, EyeOff, Globe, ChevronDown, Check } from "lucide-react";
 import { useAppStore } from "@/store/useAppStore";
 import { languages, useI18n, type Lang } from "@/lib/i18n";
 
 function Portal() {
   const { t, lang, setLang } = useI18n();
-  const { setScreen, login } = useAppStore();
+  const { setScreen, login, notice } = useAppStore();
   
   const [staffId, setStaffId] = useState("");
   const [password, setPassword] = useState("");
@@ -27,82 +27,17 @@ function Portal() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleQuickFill = (u: string, p: string) => {
-    setStaffId(u);
-    setPassword(p);
-    setError("");
-  };
-
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
-
-    const cleanUser = staffId.trim();
-    const cleanPass = password.trim();
-
-    if (!cleanUser || !cleanPass) {
-      setError("Please enter both ID / Username and Password.");
-      setLoading(false);
-      return;
-    }
-
-    let backendSuccess = false;
-
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2000);
-
-      const API_URL = import.meta.env.VITE_API_URL || '/api';
-      const response = await fetch(`${API_URL}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: cleanUser, password: cleanPass }),
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-
-      const contentType = response.headers.get("content-type");
-      if (response.ok && contentType && contentType.includes("application/json")) {
-        const data = await response.json();
-        if (data && (data.accessToken || data.success)) {
-          const userObj = data.user || { id: 'admin_1', name: 'Master Admin', username: cleanUser };
-          localStorage.setItem("accessToken", data.accessToken || "mock-token");
-          localStorage.setItem("userRole", userObj.role || "ADMIN");
-          localStorage.setItem("currentUser", JSON.stringify(userObj));
-
-          const roleStr = (userObj.role || "").toLowerCase();
-          const isTeacher = roleStr.includes("teacher");
-          const isStudent = roleStr.includes("student");
-          const role: "student" | "teacher" | "admin" = isStudent ? "student" : isTeacher ? "teacher" : "admin";
-          const targetScreen = isStudent ? "student_dashboard" : isTeacher ? "teacher_dashboard" : "admin_dashboard";
-
-          useAppStore.setState({
-            authenticated: true,
-            userRole: role,
-            currentUser: { id: userObj.id, name: userObj.name, username: userObj.username },
-            currentScreen: targetScreen as any,
-          });
-          backendSuccess = true;
-          setLoading(false);
-          return;
-        }
-      }
-    } catch {
-      // Backend not running or static hosting (Vercel) — proceed to instant local auth
+      await login(staffId.trim(), password);
+    } catch (err) {
+      setError((err as Error).message);
+      setLoading(false);
     }
-
-    // 2. Local Fallback Auth (Instant & Works 100% on deployed phones & offline)
-    if (!backendSuccess) {
-      const localSuccess = login(cleanUser, cleanPass);
-      if (!localSuccess) {
-        setError("Invalid ID or Password. Tap any Quick Demo button below to test.");
-      }
-    }
-    setLoading(false);
   };
-
-  const isDark = true;
 
   return (
     <div className="dark grid min-h-screen lg:grid-cols-2 bg-[#021a12] text-white transition-colors duration-300">
@@ -161,7 +96,7 @@ function Portal() {
                 </button>
 
                 {langMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-44 rounded-2xl bg-[#042f22] border border-emerald-700/60 shadow-2xl p-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                  <div className="absolute end-0 mt-2 w-44 rounded-2xl bg-[#042f22] border border-emerald-700/60 shadow-2xl p-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
                     <div className="px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-widest text-[#6ee7b7] border-b border-emerald-800 mb-1">
                       Language / ቋንቋ
                     </div>
@@ -195,46 +130,12 @@ function Portal() {
             </div>
           </div>
 
-          <h1 className={`font-display text-2xl sm:text-3xl font-bold ${isDark ? 'text-white' : 'text-[#042c22]'}`}>{t("portal.title")}</h1>
-          <p className={`mt-1.5 text-xs sm:text-sm ${isDark ? 'text-emerald-100/70' : 'text-emerald-800/80'}`}>{t("portal.sub")}</p>
+          <h1 className={`font-display text-2xl sm:text-3xl font-bold text-white`}>{t("portal.title")}</h1>
+          <p className={`mt-1.5 text-xs sm:text-sm text-emerald-100/70`}>{t("portal.sub")}</p>
 
-          {/* Quick Demo Fill Badges (Super Convenient on Mobile Phones!) */}
-          <div className="mt-4 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#d4af37] mb-2 uppercase tracking-wide">
-              <Sparkles size={13} className="text-[#d4af37]" />
-              <span>Tap to Test / Quick Demo Fill:</span>
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              <button
-                type="button"
-                onClick={() => handleQuickFill("admin", "newAdmin@123")}
-                className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-emerald-900/40 hover:bg-emerald-800/60 border border-emerald-500/30 text-emerald-200 transition-all cursor-pointer active:scale-95"
-              >
-                <Shield size={11} className="text-[#d4af37]" />
-                <span>Admin</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickFill("teacher1", "password123")}
-                className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-emerald-900/40 hover:bg-emerald-800/60 border border-emerald-500/30 text-emerald-200 transition-all cursor-pointer active:scale-95"
-              >
-                <UserCheck size={11} className="text-[#34d399]" />
-                <span>Teacher</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickFill("SBI0001", "password123")}
-                className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl text-[11px] font-extrabold bg-emerald-900/40 hover:bg-emerald-800/60 border border-emerald-500/30 text-emerald-200 transition-all cursor-pointer active:scale-95"
-              >
-                <GraduationCap size={11} className="text-[#6ee7b7]" />
-                <span>Student</span>
-              </button>
-            </div>
-          </div>
-
-          {error && (
-            <div className="mt-4 rounded-xl bg-red-500/15 border border-red-500/40 p-3 text-xs text-red-700 dark:text-red-300 font-bold animate-in fade-in duration-200">
-              {error}
+          {(error || notice) && (
+            <div role="alert" className="mt-4 rounded-xl bg-red-500/15 border border-red-500/40 p-3 text-xs text-red-700 dark:text-red-300 font-bold animate-in fade-in duration-200">
+              {error || notice}
             </div>
           )}
 
@@ -254,8 +155,7 @@ function Portal() {
                 autoComplete="username"
                 value={staffId}
                 onChange={(e) => setStaffId(e.target.value)}
-                placeholder="e.g. admin, teacher1, or SBI0001"
-                className="mt-1.5 w-full rounded-xl border border-emerald-700/60 bg-[#042f22] text-white placeholder:text-emerald-300/40 px-3.5 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm transition-colors duration-200"
+                                className="mt-1.5 w-full rounded-xl border border-emerald-700/60 bg-[#042f22] text-white placeholder:text-emerald-300/40 px-3.5 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm transition-colors duration-200"
               />
             </div>
             <div>
@@ -275,12 +175,12 @@ function Portal() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border border-emerald-700/60 bg-[#042f22] text-white placeholder:text-emerald-300/40 px-3.5 py-3 pr-10 text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm transition-colors duration-200"
+                  className="w-full rounded-xl border border-emerald-700/60 bg-[#042f22] text-white placeholder:text-emerald-300/40 px-3.5 py-3 pe-10 text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm transition-colors duration-200"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-3 p-1 text-emerald-300 hover:text-white cursor-pointer transition-colors"
+                  className="absolute end-3 top-3 p-1 text-emerald-300 hover:text-white cursor-pointer transition-colors"
                   aria-label="Toggle password visibility"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -296,6 +196,7 @@ function Portal() {
               <Lock className="h-4 w-4 text-[#021a12]" />
               {loading ? "Signing in..." : t("portal.signin")}
             </button>
+            <p className="text-center text-xs text-emerald-100/70">{t("portal.forgot")}</p>
           </form>
 
           <button

@@ -24,7 +24,7 @@ type RevenueWithRelations = {
   createdAt: Date;
   branch?: { id: string; name: string };
   category?: { id: string; name: string };
-  receivedBy?: { id: string; username: string };
+  receivedBy?: { id: string; username: string } | null;
 };
 
 export class RevenueMapper {

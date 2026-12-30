@@ -222,20 +222,15 @@ const dict: Dict = {
     am: "በቢሮ ሰዓት በአካል በመድረሳው ቢሮ መመዝገብ ይቻላል",
     ar: "التسجيل حضورياً في مكتب المدرسة خلال ساعات العمل",
   },
-  "portal.title": { en: "Staff Portal", am: "የአባላት መግቢያ", ar: "بوابة الموظفين" },
+  "portal.title": { en: "School Portal", am: "የአባላት መግቢያ", ar: "بوابة المدرسة" },
   "portal.sub": {
-    en: "For ustadhs and administration only. Sign in to manage classes, attendance and student progress.",
-    am: "ለኡስታዞች እና ለአስተዳደር ብቻ። ክፍሎችን፣ የተማሪ ተገኝነትን እና እድገትን ለማስተዳደር ይግቡ።",
-    ar: "للأساتذة والإدارة فقط. سجّل الدخول لإدارة الصفوف والحضور وتقدّم الطلاب.",
+    en: "For students, ustadhs and administration. Sign in to see classes, attendance and progress.",
+    am: "ለተማሪዎች፣ ለኡስታዞች እና ለአስተዳደር። ክፍሎችን፣ ተገኝነትን እና እድገትን ለማየት ይግቡ።",
+    ar: "للطلاب والأساتذة والإدارة. سجّل الدخول للاطلاع على الصفوف والحضور والتقدّم.",
   },
-  "portal.id": { en: "Staff ID or email", am: "የሰራተኛ መለያ ወይም ኢሜይል", ar: "معرّف الموظف أو البريد الإلكتروني" },
+  "portal.id": { en: "Username", am: "የተጠቃሚ ስም", ar: "اسم المستخدم" },
   "portal.password": { en: "Password", am: "የይለፍ ቃል", ar: "كلمة المرور" },
   "portal.signin": { en: "Sign in", am: "ግባ", ar: "تسجيل الدخول" },
-  "portal.pending": {
-    en: "Authentication is not connected yet — the backend team is building it.",
-    am: "የመግቢያ ማረጋገጫው ገና አልተገናኘም — የኋላ ስርዓት ቡድኑ እየሰራው ነው።",
-    ar: "لم يتم ربط نظام الدخول بعد — فريق الخادم يعمل عليه.",
-  },
   "portal.back": { en: "Back to website", am: "ወደ ድረ-ገጹ ተመለስ", ar: "العودة إلى الموقع" },
   "cta.title": { en: "Come and see us in person", am: "በአካል ጎብኙን", ar: "تفضّلوا بزيارتنا" },
   "cta.sub": {
@@ -276,7 +271,6 @@ const dict: Dict = {
     am: "የይለፍ ቃልዎን ካጡ አስተዳደሩን በቢሮ ይጠይቁ።",
     ar: "إن فقدت كلمة المرور فاسأل الإدارة في المكتب.",
   },
-  "portal.remember": { en: "Keep me signed in", am: "ግባቴን አስታውስ", ar: "أبقني مسجّلاً" },
   "theme.toggle": { en: "Toggle theme", am: "ገጽታ ቀይር", ar: "تبديل المظهر" },
   "admissions.title": { en: "Admissions Information", am: "የምዝገባ እና ቅበላ መረጃ", ar: "معلومات القبول والتسجيل" },
   "admissions.sub": {
@@ -341,12 +335,10 @@ type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: string) => string; d
 const LanguageContext = createContext<Ctx | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
-
-  useEffect(() => {
+  const [lang, setLangState] = useState<Lang>(() => {
     const stored = window.localStorage.getItem("lang");
-    if (stored === "am" || stored === "en" || stored === "ar") setLangState(stored);
-  }, []);
+    return stored === "am" || stored === "ar" ? stored : "en";
+  });
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l);

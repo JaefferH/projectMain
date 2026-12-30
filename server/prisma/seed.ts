@@ -1,26 +1,18 @@
 import { prisma } from "../src/config/prisma";
+import { seedFirstAdmin } from "./seeds/admin.seed";
 import { seedOrganization } from "./seeds/organization.seed";
-import { seedUser } from "./seeds/user.seed";
+import { seedAccessControl } from "./seeds/permission.seed";
 
+/** Safe to run on every deploy: it only adds what is missing and never adds sample records. */
 async function main() {
-  console.log("Starting database seed...");
-
+  await seedAccessControl(prisma);
   const { organization, branch } = await seedOrganization(prisma);
-
-  await seedUser(
-    prisma,
-    organization.id,
-    branch.id
-  );
-  console.log(`Organization: ${organization.name}`);
-  console.log(`Branch: ${branch.name}`);
+  await seedFirstAdmin(prisma, organization.id, branch.id);
 }
 
 main()
   .catch((error) => {
-    console.error(error);
-    process.exit(1);
+    console.error("Seed failed:", error instanceof Error ? error.message : error);
+    process.exitCode = 1;
   })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+  .finally(() => prisma.$disconnect());

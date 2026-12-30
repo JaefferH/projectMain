@@ -1,5 +1,5 @@
 // src/modules/finance/revenue/revenue.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { RevenueMapper } from "./revenue.mapper";
 import { CreateRevenueCategoryDto, UpdateRevenueCategoryDto, CreateRevenueDto, UpdateRevenueDto } from "./revenue.validation";

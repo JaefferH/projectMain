@@ -1,8 +1,8 @@
 // src/modules/schedule/timetable/timetable.routes.ts
 import { Router } from "express";
 import { timetableController } from "./timetable.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { 
   createTimetableEntrySchema, 
   updateTimetableEntrySchema, 

@@ -1,8 +1,8 @@
 // src/modules/academic/homeroom-teacher/homeroom-teacher.routes.ts
 import { Router } from "express";
 import { homeroomTeacherController } from "./homeroom-teacher.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { assignHomeroomTeacherSchema, updateHomeroomTeacherSchema } from "./homeroom-teacher.validation";
 import { SYSTEM_ROLES } from "../../../shared/constants/roles";
 

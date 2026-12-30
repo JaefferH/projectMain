@@ -1,8 +1,8 @@
 // src/modules/academic/academic-term/academic-term.routes.ts
 import { Router } from "express";
 import { academicTermController } from "./academic-term.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { createAcademicTermSchema, updateAcademicTermSchema } from "./academic-term.validation";
 import { SYSTEM_ROLES } from "../../../shared/constants/roles";
 

@@ -1,14 +1,14 @@
 // src/modules/user/user.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../config/prisma";
 import { AppError } from "../../shared/errors/AppError";
 import { UserMapper } from "./user.mapper";
 import { CreateUserDto, UpdateUserDto } from "./user.validation";
 import { hashPassword } from "../../config/bcrypt";
-import { ROLE_HIERARCHY, SYSTEM_ROLES } from "@shared/constants/roles";
+import { ROLE_HIERARCHY, SYSTEM_ROLES } from "../../shared/constants/roles";
 import { generateSecurePassword } from "../../shared/utils/password.utils";
 import { emailService } from "../../shared/services/email.service";
 import { CacheUtils } from "../../shared/utils/cache.utils";
-import { storageService } from "@shared/services/storage.service";
+import { storageService } from "../../shared/services/storage.service";
 
 class UserService {
   async getUsers(params: {

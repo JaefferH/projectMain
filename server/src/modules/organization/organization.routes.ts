@@ -1,10 +1,10 @@
 // src/modules/organization/organization.routes.ts
 import { Router } from "express";
 import { organizationController } from "./organization.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
+import { authenticate, authorize, requireMinRole } from "../../middleware/auth.middleware";
 import { createOrganizationSchema, updateOrganizationSchema } from "./organization.validation";
 import { SYSTEM_ROLES } from "../../shared/constants/roles";
-import { validate } from "@middleware/validate.middleware";
+import { validate } from "../../middleware/validate.middleware";
 
 const router = Router();
 

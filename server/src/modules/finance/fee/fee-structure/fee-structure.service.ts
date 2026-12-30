@@ -1,5 +1,5 @@
 // src/modules/finance/fee/fee-structure/fee-structure.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../../config/prisma";
 import { AppError } from "../../../../shared/errors/AppError";
 import { FeeStructureMapper } from "./fee-structure.mapper";
 import { CreateFeeStructureDto, UpdateFeeStructureDto, BulkCreateFeeStructureDto } from "./fee-structure.validation";

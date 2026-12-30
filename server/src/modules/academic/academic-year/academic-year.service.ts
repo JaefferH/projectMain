@@ -1,5 +1,5 @@
 // src/modules/academic/academic-year/academic-year.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { AcademicYearMapper } from "./academic-year.mapper";
 import { CreateAcademicYearDto, UpdateAcademicYearDto } from "./academic-year.validation";
@@ -172,13 +172,13 @@ class AcademicYearService {
     await this.invalidateAcademicYearCaches(year.branchId);
 
     return AcademicYearMapper.toResponse(
-      await prisma.academicYear.findUnique({
+      await prisma.academicYear.findUniqueOrThrow({
         where: { id },
         include: {
           branch: { select: { id: true, name: true, code: true } },
           _count: { select: { terms: true, classrooms: true, feeStructures: true } },
         },
-      })!
+      })
     );
   }
 

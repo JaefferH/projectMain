@@ -1,32 +1,26 @@
-// src/modules/notification/gateway/telegram/telegram.controller.ts
+import crypto from "crypto";
 import { Request, Response } from "express";
+import { env } from "../../../../config/env";
+import { AppError } from "../../../../shared/errors/AppError";
 import { asyncHandler } from "../../../../shared/utils/asyncHandler";
-import { telegramService } from "@shared/services/telegram.service";
 import { telegramBotService } from "./telegram-bot.service";
 
+const digest = (value: string) => crypto.createHash("sha256").update(value).digest();
+
 class TelegramController {
-  /**
-   * Webhook endpoint for Telegram
-   * Set this URL in BotFather: https://your-domain.com/api/telegram/webhook
-   */
+  /** Telegram sends the secret chosen in setWebhook with every update. Anything without it is not Telegram. */
   handleWebhook = asyncHandler(async (req: Request, res: Response) => {
-    const update = req.body;
-    console.log('Telegram webhook received:', JSON.stringify(update).substring(0, 200));
-
-    // Process the update
-    await telegramBotService.processUpdate(update);
-
-    // Always respond 200 to Telegram
-    res.status(200).json({ ok: true });
-  });
-
-  /**
-   * Setup webhook manually (or call this once to configure)
-   */
-  setupWebhook = asyncHandler(async (req: Request, res: Response) => {
-    const webhookUrl = `${req.protocol}://${req.get('host')}/api/telegram/webhook`;
-    await telegramService.setWebhook(webhookUrl);
-    res.status(200).json({ message: `Webhook set to: ${webhookUrl}` });
+    const given = req.get("X-Telegram-Bot-Api-Secret-Token") ?? "";
+    if (!env.telegramWebhookSecret || !crypto.timingSafeEqual(digest(given), digest(env.telegramWebhookSecret))) {
+      throw AppError.forbidden("Not allowed.");
+    }
+    // Telegram repeats an update until it gets a 200, so a failure here must not loop.
+    try {
+      await telegramBotService.processUpdate(req.body);
+    } catch (error) {
+      console.error("Telegram update failed:", error instanceof Error ? error.message : error);
+    }
+    res.json({ ok: true });
   });
 }
 

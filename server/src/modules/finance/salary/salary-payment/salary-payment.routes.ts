@@ -1,8 +1,8 @@
 // src/modules/finance/salary/salary-payment/salary-payment.routes.ts
 import { Router } from "express";
 import { salaryPaymentController } from "./salary-payment.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../../middleware/auth.middleware";
+import { validate } from "../../../../middleware/validate.middleware";
 import { generateSalaryPaymentSchema, processSalaryPaymentSchema, bulkGenerateSalarySchema } from "./salary-payment.validation";
 import { SYSTEM_ROLES } from "../../../../shared/constants/roles";
 

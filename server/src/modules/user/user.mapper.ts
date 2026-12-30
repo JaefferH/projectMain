@@ -46,7 +46,7 @@ type UserWithRelations = {
       name: string;
       code: string;
     };
-  };
+  } | null;
 };
 
 export class UserMapper {

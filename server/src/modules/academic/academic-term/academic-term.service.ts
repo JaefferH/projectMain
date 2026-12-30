@@ -1,5 +1,5 @@
 // src/modules/academic/academic-term/academic-term.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { AcademicTermMapper } from "./academic-term.mapper";
 import { CreateAcademicTermDto, UpdateAcademicTermDto } from "./academic-term.validation";

@@ -1,5 +1,5 @@
 // src/modules/student/enrollment/enrollment.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { EnrollmentMapper } from "./enrollment.mapper";
 import { CreateEnrollmentDto, UpdateEnrollmentDto, BulkEnrollDto } from "./enrollment.validation";

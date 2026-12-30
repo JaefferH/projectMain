@@ -1,10 +1,10 @@
 // src/modules/assessment/assessment/assessment.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import type { Prisma } from "@prisma/client";
 import { AppError } from "../../../shared/errors/AppError";
 import { AssessmentMapper } from "./assessment.mapper";
 import { CreateAssessmentDto, CreateAssessmentResultsDto, UpdateAssessmentResultDto } from "./assessment.validation";
-import { CacheUtils } from "@shared/utils/cache.utils";
+import { CacheUtils } from "../../../shared/utils/cache.utils";
 
 class AssessmentService {
   async getAssessments(params: {
@@ -239,7 +239,7 @@ async getMyAssessmentResult(userId: string, assessmentId: string) {
   // Check if assessment is published
   const assessment = await prisma.assessment.findUnique({
     where: { id: assessmentId },
-    select: { id: true, isPublished: true, classroomId: true },
+    select: { id: true, isPublished: true, classroomId: true, title: true, type: true, totalMarks: true, weight: true, assessmentDate: true },
   });
 
   if (!assessment) throw new AppError("Assessment not found.", 404);
@@ -372,7 +372,6 @@ async getMySubjectResults(userId: string, subjectId: string, academicTermId?: st
     a => a.teacherAssignment?.subjectId === subjectId
   );
 
-  console.log(`Found ${allAssessments.length} total assessments, ${subjectAssessments.length} for this subject`);
 
   // Get results for this student
   const assessmentIds = subjectAssessments.map(a => a.id);
@@ -571,7 +570,10 @@ async getAssessmentResultsForTeacher(userId: string, assessmentId: string) {
  * Homeroom teacher views all subject results for a student
  */
 async getStudentAllResultsForHomeroom(teacherUserId: string, enrollmentId: string) {
-  const teacherProfile = await prisma.userProfile.findUnique({ where: { userId: teacherUserId } });
+  const teacherProfile = await prisma.userProfile.findUnique({
+    where: { userId: teacherUserId },
+    include: { user: { include: { role: { include: { role: true } } } } },
+  });
   if (!teacherProfile) throw new AppError("Teacher profile not found.", 404);
 
   const enrollment = await prisma.studentEnrollment.findUnique({
@@ -603,7 +605,7 @@ async getStudentAllResultsForHomeroom(teacherUserId: string, enrollmentId: strin
   });
 
   // Also allow admin and the subject teacher to view
-  const isAdmin = teacherProfile.user?.role?.some(
+  const isAdmin = teacherProfile.user.role.some(
     (r: any) => r.role.name === 'ADMIN' || r.role.name === 'SUPER_ADMIN'
   );
 
@@ -635,7 +637,6 @@ async getStudentAllResultsForHomeroom(teacherUserId: string, enrollmentId: strin
     orderBy: { assessmentDate: "asc" },
   });
 
-  console.log(`Homeroom: Found ${allAssessments.length} assessments for classroom ${enrollment.classroomId}`);
 
   // Get all results for this student
   const assessmentIds = allAssessments.map(a => a.id);
@@ -784,7 +785,6 @@ async getSubjectResultsForTeacher(
     a => a.teacherAssignment?.subjectId === subjectId
   );
 
-  console.log(`Subject results: Found ${allAssessments.length} total, ${subjectAssessments.length} for this subject`);
 
   // Get all enrolled students
   const enrollments = await prisma.studentEnrollment.findMany({

@@ -1,11 +1,8 @@
-// prisma/seed.ts
 import { PrismaClient } from '@prisma/client';
 import { PERMISSIONS, ROLE_PERMISSIONS } from '../../src/shared/constants/permissions';
 import { SYSTEM_ROLES } from '../../src/shared/constants/roles';
 
-const prisma = new PrismaClient();
-
-async function seedPermissions() {
+async function seedPermissions(prisma: PrismaClient) {
   const permissions = [
     { name: PERMISSIONS.USER_CREATE, description: 'Create new users' },
     { name: PERMISSIONS.USER_READ, description: 'View users' },
@@ -54,7 +51,7 @@ async function seedPermissions() {
   console.log('✅ Permissions seeded successfully!');
 }
 
-async function seedRoles() {
+async function seedRoles(prisma: PrismaClient) {
   console.log('👥 Seeding roles...');
 
   const roles = [
@@ -115,21 +112,7 @@ async function seedRoles() {
   console.log('✅ Roles seeded successfully!');
 }
 
-async function main() {
-  console.log('🚀 Starting seed...\n');
-  
-  await seedPermissions();
-  console.log('');
-  await seedRoles();
-  
-  console.log('\n🎉 Seed completed successfully!');
+export async function seedAccessControl(prisma: PrismaClient) {
+  await seedPermissions(prisma);
+  await seedRoles(prisma);
 }
-
-main()
-  .catch((e) => {
-    console.error('Seed failed:', e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });

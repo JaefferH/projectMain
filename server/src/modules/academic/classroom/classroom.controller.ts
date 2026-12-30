@@ -27,7 +27,6 @@ class ClassroomController {
 
   getClassroomById = asyncHandler(async (req: Request, res: Response) => {
     const id = this.getIdFromParam(req.params.id);
-    console.log('Getting classroom by ID:', id);
     const result = await classroomService.getClassroomById(id);
     res.status(200).json(ApiResponse.success("Classroom retrieved successfully.", result));
   });

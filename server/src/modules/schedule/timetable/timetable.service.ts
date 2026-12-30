@@ -1,5 +1,5 @@
 // src/modules/schedule/timetable/timetable.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../config/prisma";
 import { AppError } from "../../../shared/errors/AppError";
 import { TimetableMapper } from "./timetable.mapper";
 import { CreateTimetableEntryDto, UpdateTimetableEntryDto, BulkCreateTimetableDto } from "./timetable.validation";
@@ -164,7 +164,7 @@ class TimetableService {
 
       const daysOrder = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
       const timetableByDay: Record<string, any[]> = {};
-      daysOrder.forEach(day => { timetableByDay[day] = entries.filter(e => e.dayOfWeek === day).map(e => ({ id: e.id, dayOfWeek: e.dayOfWeek, period: { id: e.schedulePeriod.id, name: e.schedulePeriod.name, shortName: e.schedulePeriod.shortName, order: e.schedulePeriod.order, startTime: e.schedulePeriod.startTime, endTime: e.schedulePeriod.endTime, isBreak: e.schedulePeriod.isBreak }, subject: { id: e.teacherAssignment.subject.id, name: e.teacherAssignment.subject.name, code: e.teacherAssignment.subject.code, description: e.teacherAssignment.subject.description }, teacher: { id: e.teacherAssignment.teacher.id, fullName: e.teacherAssignment.teacher.fullName, employeeNumber: e.teacherAssignment.teacher.employeeNumber, phone: e.teacherAssignment.teacher.phone, email: e.teacherAssignment.teacher.email, photoUrl: e.teacherAssignment.teacher.photoUrl }, room: e.room })); });
+      daysOrder.forEach(day => { timetableByDay[day] = entries.filter(e => e.dayOfWeek === day).map(e => ({ id: e.id, dayOfWeek: e.dayOfWeek, period: { id: e.schedulePeriod.id, name: e.schedulePeriod.name, shortName: e.schedulePeriod.shortName, order: e.schedulePeriod.order, startTime: e.schedulePeriod.startTime, endTime: e.schedulePeriod.endTime, isBreak: e.schedulePeriod.isBreak }, subject: { id: e.teacherAssignment.subject.id, name: e.teacherAssignment.subject.name, code: e.teacherAssignment.subject.code, description: e.teacherAssignment.subject.description }, teacher: e.teacherAssignment.teacher, room: e.room })); });
 
       return { student: { id: studentProfile.id, fullName: studentProfile.fullName, registrationNumber: studentProfile.registrationNumber }, hasTimetable: entries.length > 0, classroom: { id: enrollment.classroom.id, name: enrollment.classroom.name }, academicTerm: { id: enrollment.academicTerm.id, name: enrollment.academicTerm.name, type: enrollment.academicTerm.type, academicYear: enrollment.academicTerm.academicYear }, timetable: timetableByDay, summary: { totalPeriodsPerWeek: entries.length, uniqueSubjects: new Set(entries.map(e => e.teacherAssignment.subjectId)).size, uniqueTeachers: new Set(entries.map(e => e.teacherAssignment.teacherId)).size } };
     }, 120);
@@ -199,7 +199,7 @@ class TimetableService {
     }, 120);
   }
 
-  private async invalidateTimetableCaches(classroomId: string, teacherId?: string, entryId?: string, isDelete: boolean = false) {
+  private async invalidateTimetableCaches(classroomId: string, teacherId?: string | null, entryId?: string, isDelete: boolean = false) {
     const keysToDelete: string[] = [
       'timetable:list:*',
       'timetable:my:*',

@@ -1,8 +1,8 @@
 // src/modules/schedule/period/period.routes.ts
 import { Router } from "express";
 import { schedulePeriodController } from "./period.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { createPeriodSchema, updatePeriodSchema, bulkCreatePeriodsSchema } from "./period.validation";
 import { SYSTEM_ROLES } from "../../../shared/constants/roles";
 

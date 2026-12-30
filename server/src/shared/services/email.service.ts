@@ -1,5 +1,5 @@
 // src/shared/services/email.service.ts
-import { env } from '@config/env';
+import { env } from '../../config/env';
 import axios from 'axios';
 // Logo URL - replace with your actual logo URL
 const LOGO_URL = '../../../docs/imam_hassen_logo.png'; // Update this with your actual logo URL
@@ -17,7 +17,7 @@ class EmailService {
     this.apiUrl = 'https://api.brevo.com/v3/smtp/email';
     this.sender = {
       name: env.brevoSenderName || SCHOOL_NAME,
-      email: env.brevoSenderEmail || 'sumeyabesha@gmail.com'
+      email: env.brevoSenderEmail || ''
     };
   }
 

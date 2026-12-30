@@ -1,8 +1,8 @@
 // src/modules/finance/expense/expense.routes.ts
 import { Router } from "express";
 import { expenseController } from "./expense.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { 
   createExpenseCategorySchema, updateExpenseCategorySchema, 
   createExpenseSchema, updateExpenseSchema, 

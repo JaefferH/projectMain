@@ -1,0 +1,194 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { AddressInfo } from "node:net";
+import { after, before, test } from "node:test";
+import { Api, Client, newStudent, newTeacher, school, startApi } from "./helpers";
+
+let api: Api;
+let s: Awaited<ReturnType<typeof school>>;
+let student: any;
+let pupil: Client;
+let course: any;
+const sent: any[] = [];
+// Stands in for Telegram, so tests never message anyone.
+const telegram = createServer((req, res) => {
+  let raw = "";
+  req.on("data", (d) => (raw += d));
+  req.on("end", () => {
+    const body = JSON.parse(raw || "{}");
+    const blocked = body.chat_id === "999";
+    if (!blocked) sent.push(body);
+    res.writeHead(blocked ? 403 : 200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(blocked ? { ok: false, description: "bot was blocked by the user" } : { ok: true }));
+  });
+});
+
+before(async () => {
+  await new Promise<void>((r) => telegram.listen(0, r));
+  api = await startApi("office", {
+    TELEGRAM_BOT_TOKEN: "test-token", TELEGRAM_WEBHOOK_SECRET: "hook-secret", TELEGRAM_API_BASE: `http://127.0.0.1:${(telegram.address() as AddressInfo).port}`,
+  });
+  s = await school(api);
+  course = await s.admin.ok("POST", "/portal/courses", { name: "Seerah", classId: s.a.id, teacherId: s.t1.teacher.id });
+  const made = await s.admin.ok("POST", "/portal/students", newStudent(s.a.id, { leadTeacherId: s.t1.teacher.id }));
+  student = made.student;
+  pupil = await api.signIn(made.credentials.username, made.credentials.password);
+});
+after(async () => {
+  telegram.close();
+  await api.stop();
+});
+
+const pay = (amount: unknown, extra = {}) => ({ studentId: student.id, amount, method: "CASH", date: "2026-10-01", ...extra });
+const fees = async () => (await s.admin.data()).students.find((x: any) => x.id === student.id).fees;
+
+test("fees: payments add up, get a receipt, and reach the student and the ledger", async () => {
+  const { receipts } = await s.admin.ok("POST", "/portal/payments", pay(400));
+  assert.match(receipts[0].receiptNumber, /^RCP-MAIN-\d{4}-0001$/);
+  assert.deepEqual(await fees(), { totalFee: 1000, amountPaid: 400, previousBalance: 0, balance: 600 });
+  assert.equal((await pupil.data()).students[0].fees.balance, 600);
+  assert.ok((await s.admin.ok("GET", "/portal/ledger")).some((e: any) => e.source === "fee" && e.amount === 400));
+});
+
+test("fees: overpaying, zero, negative and three-decimal amounts are refused", async () => {
+  assert.match(await s.admin.no(409, "POST", "/portal/payments", pay(600.01)), /Only ETB 600/);
+  for (const bad of [0, -5, 1.005, "abc"]) await s.admin.no(400, "POST", "/portal/payments", pay(bad));
+  assert.equal((await fees()).amountPaid, 400);
+});
+
+test("fees: two clerks taking the last payment at once can't both succeed", async () => {
+  const all = await Promise.all([1, 2, 3].map(() => s.admin.call("POST", "/portal/payments", pay(600))));
+  assert.deepEqual(all.map((r) => r.status).sort(), [201, 409, 409]);
+  assert.deepEqual(await fees(), { totalFee: 1000, amountPaid: 1000, previousBalance: 0, balance: 0 });
+});
+
+test("fees: the fee can't drop below what was paid, and a mistaken payment can be removed", async () => {
+  await s.admin.no(409, "PUT", `/portal/students/${student.id}`, newStudent(s.a.id, { totalFee: 900 }));
+  await s.admin.ok("PUT", `/portal/students/${student.id}`, newStudent(s.a.id, { totalFee: 1200, leadTeacherId: s.t1.teacher.id }));
+  const record = await s.admin.ok("GET", `/portal/students/${student.id}/record`);
+  const last = record.terms[0].fees.payments.find((p: any) => p.amount === 600);
+  await s.admin.ok("DELETE", `/portal/payments/${last.id}`);
+  assert.equal((await fees()).balance, 800);
+});
+
+test("salaries: paid once per month, shown in the ledger, and reversible", async () => {
+  const path = `/portal/teachers/${s.t1.teacher.id}/salaries`;
+  const pair = await Promise.all([1, 2].map(() => s.admin.call("POST", path, { period: "2026-09", method: "CASH" })));
+  assert.deepEqual(pair.map((r) => r.status).sort(), [201, 409]);
+  await s.admin.ok("POST", path, { period: "2025-09", method: "BANK_TRANSFER" });
+  await s.admin.no(400, "POST", path, { period: "2026-13", method: "CASH" });
+  const teacher = await api.signIn(s.t1.credentials.username, s.t1.credentials.password);
+  assert.deepEqual((await teacher.data()).teachers[0].salaries.map((x: any) => [x.period, x.amount]), [["2026-09", 5000], ["2025-09", 5000]]);
+  await s.admin.ok("DELETE", `${path}/2025-09`);
+  await s.admin.no(404, "DELETE", `${path}/2025-09`);
+  assert.equal((await s.admin.ok("GET", "/portal/ledger")).filter((e: any) => e.source === "salary").length, 1);
+  await s.admin.ok("POST", path, { period: "2025-09", method: "CASH" });
+});
+
+test("ledger: manual entries can be added, edited, moved between income and expense, and deleted", async () => {
+  const entry = { type: "Income", category: "Donation", description: "Friday", amount: 250.5, date: "2026-10-02" };
+  let list = await s.admin.ok("POST", "/portal/ledger", entry);
+  let e = list.find((x: any) => x.category === "Donation");
+  list = await s.admin.ok("PUT", `/portal/ledger/${e.source}/${e.id}`, { ...entry, amount: 300 });
+  assert.equal(list.find((x: any) => x.id === e.id).amount, 300);
+  list = await s.admin.ok("PUT", `/portal/ledger/${e.source}/${e.id}`, { ...entry, type: "Outcome", category: "Repairs" });
+  assert.ok(!list.some((x: any) => x.id === e.id));
+  e = list.find((x: any) => x.category === "Repairs");
+  assert.equal(e.type, "Outcome");
+  await s.admin.no(400, "DELETE", `/portal/ledger/salary/${list.find((x: any) => x.source === "salary").id}`);
+  list = await s.admin.ok("DELETE", `/portal/ledger/${e.source}/${e.id}`);
+  assert.ok(!list.some((x: any) => x.id === e.id));
+  await s.admin.no(404, "DELETE", `/portal/ledger/${e.source}/${e.id}`);
+});
+
+test("staff attendance: saved per day and replaced, not duplicated", async () => {
+  const records = [{ teacherId: s.t1.teacher.id, status: "Present" }, { teacherId: s.t2.teacher.id, status: "Permission" }];
+  await s.admin.ok("PUT", "/portal/staff-attendance", { date: "2026-10-01", records });
+  await s.admin.ok("PUT", "/portal/staff-attendance", { date: "2026-10-01", records: [{ ...records[0], status: "Absent" }] });
+  const saved = await s.admin.ok("GET", "/portal/staff-attendance?date=2026-10-01");
+  assert.deepEqual(Object.fromEntries(saved.map((r: any) => [r.teacherId, r.status])), { [s.t1.teacher.id]: "Absent", [s.t2.teacher.id]: "Permission" });
+  await s.admin.no(409, "PUT", "/portal/staff-attendance", { date: "2026-10-01", records: [{ teacherId: student.id, status: "Present" }] });
+});
+
+test("classes and courses: duplicates and deletions that would lose records are refused", async () => {
+  await s.admin.no(409, "POST", "/portal/classes", { grade: "grade 1", section: "a" });
+  await s.admin.no(409, "DELETE", `/portal/classes/${s.a.id}`);
+  await s.admin.no(400, "PUT", `/portal/courses/${course.id}`, { name: "Seerah", classId: s.a.id, teacherId: "missing" });
+  await s.admin.no(409, "POST", "/portal/courses", { name: "seerah", classId: s.a.id });
+  await s.admin.ok("PUT", "/portal/attendance", { courseId: course.id, date: "2026-10-01", records: [{ studentId: student.id, status: "Present" }] });
+  await s.admin.no(409, "DELETE", `/portal/courses/${course.id}`);
+  await s.admin.no(409, "PUT", `/portal/courses/${course.id}`, { name: "Seerah", classId: s.b.id });
+  const spare = await s.admin.ok("POST", "/portal/courses", { name: "Arabic", classId: s.b.id });
+  await s.admin.ok("DELETE", `/portal/courses/${spare.id}`);
+  const list = await s.admin.ok("POST", "/portal/classes", { grade: "Empty" });
+  await s.admin.ok("DELETE", `/portal/classes/${list.find((c: any) => c.name === "Empty").id}`);
+});
+
+test("announcements reach only their audience, until they expire", async () => {
+  const teacher = await api.signIn(s.t1.credentials.username, "correct-horse-1");
+  const add = (title: string, extra: object) => s.admin.ok("POST", "/portal/announcements", { title, content: "Text", audience: "ALL", ...extra });
+  await add("Everyone", {});
+  await add("Teachers", { audience: "TEACHER" });
+  await add("Class A", { audience: "STUDENT", classId: s.a.id });
+  await add("Class B", { audience: "STUDENT", classId: s.b.id });
+  await add("Old", { expiresOn: "2026-01-01" });
+  const titles = async (c: Client) => (await c.data()).announcements.map((a: any) => a.title).sort();
+  assert.deepEqual(await titles(pupil), ["Class A", "Everyone"]);
+  assert.deepEqual(await titles(teacher), ["Everyone", "Teachers"]);
+  const list = (await s.admin.data()).announcements;
+  assert.equal(list.length, 5);
+  await s.admin.ok("DELETE", `/portal/announcements/${list.find((a: any) => a.title === "Everyone").id}`);
+  assert.deepEqual(await titles(pupil), ["Class A"]);
+});
+
+test("Telegram: codes link once, messages are personal, and failures are reported honestly", async () => {
+  assert.match(await s.admin.no(409, "POST", "/portal/telegram/broadcast", { target: "guardians", message: "Hi" }), /No message was sent/);
+  const { code } = await s.admin.ok("POST", "/portal/telegram/link-codes", { profileId: student.id });
+  const hook = (chat: number, text: string, secret = "hook-secret") =>
+    new api.Client().call("POST", "/telegram/webhook", { message: { chat: { id: chat }, text } }, { "X-Telegram-Bot-Api-Secret-Token": secret });
+  assert.equal((await hook(555, `/link ${code}`, "guess")).status, 403);
+  assert.equal((await hook(555, `/link ${code}`)).status, 200);
+  assert.equal((await hook(777, `/link ${code}`)).status, 200);
+  assert.deepEqual((await api.prisma.telegramLink.findMany()).map((l) => l.chatId), ["555"]);
+  sent.length = 0;
+  await s.admin.ok("PUT", `/portal/teachers/${s.t2.teacher.id}`, newTeacher({ fullName: "Blocked", telegramChatId: "999" }));
+  assert.deepEqual(await s.admin.ok("POST", "/portal/telegram/broadcast", { target: "guardians", message: "Dear [Parent Name], about [Student Name] <3" }), { sent: 1, failed: 0, notConnected: 0 });
+  assert.equal(sent[0].text, "Dear Yusuf Ali, about Amina Yusuf <3");
+  assert.deepEqual(await s.admin.ok("POST", "/portal/telegram/broadcast", { target: "teachers", message: "Hi" }), { sent: 0, failed: 1, notConnected: 1 });
+  for (const command of ["/start", "/status", "/children", "/child_fees", "/child_grades", "/child_attendance", "/menu", "/help"]) {
+    sent.length = 0;
+    await hook(555, command);
+    assert.ok(sent.length > 0, `${command} got no answer`);
+  }
+});
+
+test("closing a term keeps history, carries the school over, and locks the old records", async () => {
+  const [first, second] = s.terms;
+  const before = await s.admin.data();
+  const r = await s.admin.ok("POST", `/portal/terms/${first.id}/close`, { nextTermId: second.id });
+  assert.deepEqual(r, { closed: "Semester 1", students: 1, courses: 1 });
+  const now = await s.admin.data();
+  assert.equal(now.term.name, "Semester 2");
+  assert.deepEqual(now.students.map((x: any) => [x.className, x.leadTeacherName]), before.students.map((x: any) => [x.className, x.leadTeacherName]));
+  assert.deepEqual(now.students[0].fees, { totalFee: 1200, amountPaid: 0, previousBalance: 800, balance: 2000 });
+  assert.equal(now.overview.total, 0);
+  assert.match(
+    await s.admin.no(409, "PUT", "/portal/attendance", { courseId: course.id, date: "2026-10-01", records: [{ studentId: student.id, status: "Absent" }] }),
+    /closed/,
+  );
+  await s.admin.no(409, "POST", `/portal/terms/${first.id}/close`, {});
+  await s.admin.no(409, "POST", `/portal/terms/${first.id}/activate`);
+  const record = await pupil.ok("GET", `/portal/students/${student.id}/record`);
+  assert.deepEqual(record.terms.map((t: any) => [t.termName, t.closed, t.attendance.total]), [["Semester 2, 2026/2027", false, 0], ["Semester 1, 2026/2027", true, 1]]);
+  // The oldest debt is settled first, across terms.
+  const { receipts } = await s.admin.ok("POST", "/portal/payments", pay(1000));
+  assert.deepEqual(receipts.map((x: any) => x.amount), [800, 200]);
+});
+
+test("closing the last term without a next one leaves the school safely without a term", async () => {
+  await s.admin.ok("POST", `/portal/terms/${s.terms[1].id}/close`, {});
+  const d = await s.admin.data();
+  assert.equal(d.term, null);
+  assert.match(await s.admin.no(409, "POST", "/portal/students", newStudent(s.a.id)), /no active term/);
+  assert.equal((await pupil.data()).students.length, 1);
+});

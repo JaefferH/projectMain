@@ -1,7 +1,7 @@
 // src/modules/notification/gateway/telegram/telegram-bot.service.ts
-import { prisma } from "@config/prisma";
+import { prisma } from "../../../../config/prisma";
 import { telegramService } from "../../../../shared/services/telegram.service";
-import { TelegramLinkUtils } from "@shared/utils/telegram-link.utils";
+import { TelegramLinkUtils } from "../../../../shared/utils/telegram-link.utils";
 
 class TelegramBotService {
   /**
@@ -35,7 +35,7 @@ class TelegramBotService {
         await this.handleLinkCommand(chatId, text);
         break;
       case '/status':
-        await this.handleStatusCommand(chatId, profile);
+        await this.handleStatusCommand(chatId);
         break;
       case '/menu':                    // ADD THIS
         await this.handleMenuCommand(chatId);
@@ -264,13 +264,15 @@ private async handleMenuCommand(chatId: string) {
       },
     });
 
+    // An archived account must not keep reading records through Telegram.
     if (link?.user) {
-      return link.user.profile;
+      const { profile, ...user } = link.user;
+      return profile && user.isActive ? { ...profile, user } : null;
     }
 
     // Fallback to legacy telegramChatId lookup
     return prisma.userProfile.findFirst({
-      where: { telegramChatId: chatId },
+      where: { telegramChatId: chatId, isActive: true },
       include: { user: { include: { role: { include: { role: true } } } } },
     });
   }
@@ -391,14 +393,12 @@ private async handleMenuCommand(chatId: string) {
   }
 
   private async linkAccount(chatId: string, linkCode: string) {
-  // Check if it's a guardian code
-  if (linkCode.startsWith('GUA-')) {
-    await this.linkGuardianAccount(chatId, linkCode);
+  const owner = await TelegramLinkUtils.consume(linkCode);
+  if (owner?.guardianId) {
+    await this.linkGuardianAccount(chatId, owner.guardianId);
     return;
   }
-
-  // Link as student/staff
-  const userId = await TelegramLinkUtils.verifyLinkCode(linkCode);
+  const userId = owner?.userId;
 
   if (!userId) {
     await telegramService.sendMessage(chatId,
@@ -470,17 +470,9 @@ private async handleMenuCommand(chatId: string) {
 }
 
 // Add new method for guardian linking:
-private async linkGuardianAccount(chatId: string, code: string) {
-  const guardianData = guardianLinkCodes.get(code);
-  
-  if (!guardianData || new Date() > guardianData.expiresAt) {
-    guardianLinkCodes.delete(code);
-    await telegramService.sendMessage(chatId, '❌ Invalid or expired guardian link code.');
-    return;
-  }
-
+private async linkGuardianAccount(chatId: string, guardianId: string) {
   const guardian = await prisma.guardian.findUnique({
-    where: { id: guardianData.guardianId },
+    where: { id: guardianId },
     include: {
       students: {
         include: { student: { select: { fullName: true } } },
@@ -513,9 +505,6 @@ private async linkGuardianAccount(chatId: string, code: string) {
     where: { id: guardian.id },
     data: { telegramChatId: chatId },
   });
-
-  // Consume the code
-  guardianLinkCodes.delete(code);
 
   const studentNames = guardian.students.map(s => s.student.fullName).join(', ');
 
@@ -707,7 +696,7 @@ private async linkGuardianAccount(chatId: string, code: string) {
         if (dayEntries.length > 0) {
           message += `<b>${day}</b>\n`;
           dayEntries.forEach(e => {
-            message += `  ${e.schedulePeriod.name}: ${e.teacherAssignment.subject.name} (${e.teacherAssignment.teacher.fullName})\n`;
+            message += `  ${e.schedulePeriod.name}: ${e.teacherAssignment.subject.name} (${e.teacherAssignment.teacher?.fullName ?? 'not assigned'})\n`;
           });
           message += '\n';
         }
@@ -980,7 +969,6 @@ private async linkGuardianAccount(chatId: string, code: string) {
     if (roles.includes('TEACHER')) {
       // Teacher's assignments
       const assignments = await prisma.teacherAssignment.findMany({
-        where: { teacherId: profile.id },
         include: {
           subject: { select: { name: true, code: true } },
           classroom: { select: { name: true } },
@@ -1026,7 +1014,7 @@ private async linkGuardianAccount(chatId: string, code: string) {
       const uniqueSubjects = [...new Map(subjects.map(s => [s.subjectId, s])).values()];
       uniqueSubjects.forEach(s => {
         message += `📘 ${s.subject.name} (${s.subject.code})\n`;
-        message += `   Teacher: ${s.teacher.fullName}\n\n`;
+        message += `   Teacher: ${s.teacher?.fullName ?? 'not assigned'}\n\n`;
       });
 
       await telegramService.sendMessage(chatId, message);
@@ -1122,51 +1110,6 @@ private async linkGuardianAccount(chatId: string, code: string) {
     await telegramService.sendMessage(chatId, message);
   }
 
-  // Add this method for child attendance:
-private async handleChildAttendanceCommand(chatId: string) {
-  const guardianLinks = await prisma.telegramLink.findMany({
-    where: { chatId, linkType: "GUARDIAN", isActive: true },
-    include: {
-      guardian: {
-        include: {
-          students: { include: { student: true } },
-        },
-      },
-    },
-  });
-
-  if (guardianLinks.length === 0) {
-    await telegramService.sendMessage(chatId, '❌ No children linked.');
-    return;
-  }
-
-  let message = `📋 <b>Children's Attendance</b>\n\n`;
-
-  for (const link of guardianLinks) {
-    for (const sg of link.guardian!.students) {
-      const enrollment = await prisma.studentEnrollment.findFirst({
-        where: { studentId: sg.studentId, isActive: true },
-      });
-
-      if (!enrollment) continue;
-
-      const records = await prisma.studentAttendanceRecord.findMany({
-        where: { enrollmentId: enrollment.id },
-        select: { status: true },
-        take: 30,
-      });
-
-      const present = records.filter(r => r.status === 'PRESENT').length;
-      const total = records.length;
-      const rate = total > 0 ? Math.round((present / total) * 100) : 0;
-
-      message += `📚 ${sg.student.fullName}: ${rate}% attendance\n`;
-    }
-    message += '\n';
-  }
-
-  await telegramService.sendMessage(chatId, message);
-}
 // src/modules/notification/gateway/telegram/telegram-bot.service.ts
 
 /**
@@ -1571,7 +1514,4 @@ private async sendChildrenAttendance(chatId: string, studentIds: string[]) {
 }
 }
 
-const guardianLinkCodes = new Map<string, { guardianId: string; expiresAt: Date }>();
-
 export const telegramBotService = new TelegramBotService();
-export { guardianLinkCodes };

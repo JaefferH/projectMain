@@ -1,13 +1,13 @@
 // src/modules/attendance/student/student-attendance.routes.ts
 import { Router } from "express";
 import { studentAttendanceController } from "./student-attendance.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { 
   createStudentAttendanceSessionSchema, 
   updateStudentAttendanceRecordSchema 
 } from "./student-attendance.validation";
-import { SYSTEM_ROLES } from "@shared/constants/roles";
+import { SYSTEM_ROLES } from "../../../shared/constants/roles";
 
 const router = Router();
 

@@ -1,8 +1,8 @@
 // src/modules/assessment/report-card/report-card.routes.ts
 import { Router } from "express";
 import { reportCardController } from "./report-card.controller";
-import { authenticate, authorize } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { finalizeReportCardSchema } from "./report-card.validation";
 
 const router = Router();

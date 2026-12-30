@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useAppStore } from "@/store/useAppStore";
+import { isPublic, useAppStore } from "@/store/useAppStore";
 
 type Theme = "light" | "dark";
 
@@ -15,13 +15,12 @@ type Ctx = { theme: Theme; toggle: () => void };
 
 const ThemeContext = createContext<Ctx | null>(null);
 
-const PUBLIC_WEBSITE_PAGES = ['landing', 'about', 'programs', 'contact', 'faq'];
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
-  const { currentScreen, authenticated } = useAppStore();
+  const currentScreen = useAppStore((s) => s.currentScreen);
 
-  const isPortal = authenticated || currentScreen === 'auth' || !PUBLIC_WEBSITE_PAGES.includes(currentScreen);
+  const isPortal = !isPublic(currentScreen);
 
   useEffect(() => {
     const stored = window.localStorage.getItem("theme");

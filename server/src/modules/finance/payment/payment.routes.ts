@@ -1,8 +1,8 @@
 // src/modules/finance/payment/payment.routes.ts
 import { Router } from "express";
 import { paymentController } from "./payment.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { createPaymentSchema } from "./payment.validation";
 import { SYSTEM_ROLES } from "../../../shared/constants/roles";
 

@@ -2,10 +2,10 @@ import  { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { quotes } from '../../lib/translations';
-import { useAppStore } from '../../store/useAppStore';
+import { useI18n } from '../../lib/i18n';
 
 export default function ScripturalBanner() {
-  const { currentLanguage } = useAppStore();
+  const { lang: currentLanguage } = useI18n();
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
 

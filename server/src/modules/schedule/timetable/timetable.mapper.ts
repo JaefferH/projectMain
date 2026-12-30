@@ -25,7 +25,7 @@ type TimetableEntryWithRelations = {
       id: string;
       fullName: string;
       employeeNumber: string | null;
-    };
+    } | null;
     subject?: {
       id: string;
       name: string;

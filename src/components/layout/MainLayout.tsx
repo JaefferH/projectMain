@@ -1,29 +1,39 @@
 import React from 'react';
-import { useAppStore, Screen } from '../../store/useAppStore';
+import { toast } from 'sonner';
+import { useAppStore, type Screen } from '../../store/useAppStore';
+import { useDataStore } from '../../store/useDataStore';
+import { languages, useI18n } from '../../lib/i18n';
+import { navLabel } from '../../lib/navLabels';
 import { t } from '../../lib/translations';
 import { 
   LayoutDashboard, Users, GraduationCap, BookOpen, Calendar, BookCheck, ScrollText, 
-  LogOut, Menu, X, Globe, Settings, MessageSquare, Briefcase, FileArchive, Shield, Landmark, Plus
+  LogOut, Menu, X, Globe, Settings, MessageSquare, Briefcase, FileArchive, Shield, Landmark, Plus, CalendarRange, Megaphone, Award
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ScripturalBanner from './ScripturalBanner';
 import { ArabicCalligraphyBg, ArabicPatternBg } from '../ArabicDecoration';
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
-  const { userRole, currentScreen, setScreen, logout, currentLanguage, rtlMode, setLanguage, currentUser } = useAppStore();
+  const { user, currentScreen, setScreen, logout } = useAppStore();
+  const term = useDataStore((s) => s.term);
+  const { lang, setLang, dir } = useI18n();
+  const rtlMode = dir === 'rtl';
+  const userRole = user?.role ?? 'student';
+
+  const signOut = () => logout().catch((e) => toast.error(e.message));
   
-  const [isMobile, setIsMobile] = React.useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
-  const [sidebarOpen, setSidebarOpen] = React.useState(typeof window !== 'undefined' ? window.innerWidth >= 768 : true);
+  const [isMobile, setIsMobile] = React.useState(typeof window !== 'undefined' ? window.innerWidth < 1024 : false);
+  const [sidebarOpen, setSidebarOpen] = React.useState(typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
+
+  const wasMobile = React.useRef(isMobile);
 
   React.useEffect(() => {
     const handleResize = () => {
-      const mobile = window.innerWidth < 768;
+      const mobile = window.innerWidth < 1024;
       setIsMobile(mobile);
-      if (mobile) {
-        setSidebarOpen(false);
-      } else {
-        setSidebarOpen(true);
-      }
+      // A phone keyboard also fires resize, so act only when the layout really changes.
+      if (mobile !== wasMobile.current) setSidebarOpen(!mobile);
+      wasMobile.current = mobile;
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -36,39 +46,40 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     }
   };
 
-  const adminMenu = [
-    { id: 'admin_dashboard', icon: LayoutDashboard, label: t('dashboard', currentLanguage) },
-    { id: 'admin_students', icon: Users, label: 'Student Enrollments & Guardians' },
-    { id: 'admin_teachers', icon: Briefcase, label: 'Faculty & Employee Profiles' },
-    { id: 'admin_teacher_attendance', icon: BookCheck, label: 'Teacher Attendance Audit' },
-    { id: 'admin_finance', icon: Landmark, label: 'Institute Finance & Ledger' },
-    { id: 'admin_courses', icon: BookOpen, label: 'Academic Courses & Classes' },
-    { id: 'admin_telegram', icon: MessageSquare, label: 'Telegram Communication Gateway' },
-    { id: 'admin_semester_closure', icon: FileArchive, label: 'Academic Term Closure' },
-    { id: 'admin_roster', icon: Shield, label: 'System Admins & Users' },
-  ];
-
-  const teacherMenu = [
-    { id: 'teacher_dashboard', icon: LayoutDashboard, label: t('dashboard', currentLanguage) },
-    { id: 'teacher_roster', icon: Users, label: 'Class Enrollments & Guardians' },
-    { id: 'teacher_attendance', icon: BookCheck, label: 'Student Attendance Register' },
-    { id: 'teacher_gradebook', icon: GraduationCap, label: 'Assessments & Gradebook' },
-    { id: 'teacher_schedule', icon: Calendar, label: 'Teaching Schedule & Timetable' },
-    { id: 'teacher_salary', icon: ScrollText, label: 'Personal Salary Ledger' },
-  ];
-
-  const studentMenu = [
-    { id: 'student_dashboard', icon: LayoutDashboard, label: t('dashboard', currentLanguage) },
-    { id: 'student_grades', icon: GraduationCap, label: 'My Grades & Assessment Report' },
-    { id: 'student_attendance', icon: BookCheck, label: 'My Attendance Register' },
-    { id: 'student_timetable', icon: Calendar, label: 'Class Schedule & Timetable' },
-    { id: 'student_fees', icon: Landmark, label: 'Tuition Fee Ledger' },
-  ];
-
-  const roleKey = (userRole || 'admin').toLowerCase();
-  const menuItems = roleKey.includes('admin') ? adminMenu : roleKey.includes('teacher') ? teacherMenu : studentMenu;
-
-  const settingsLabel = currentLanguage === 'ar' ? 'إعدادات الحساب' : currentLanguage === 'am' ? 'የሒሳብ ቅንብሮች' : 'Account Settings';
+  const menus: Record<string, { id: Screen; icon: typeof Users }[]> = {
+    admin: [
+      { id: 'admin_dashboard', icon: LayoutDashboard },
+      { id: 'admin_students', icon: Users },
+      { id: 'admin_teachers', icon: Briefcase },
+      { id: 'admin_academics', icon: CalendarRange },
+      { id: 'admin_courses', icon: BookOpen },
+      { id: 'admin_attendance', icon: BookCheck },
+      { id: 'admin_grades', icon: Award },
+      { id: 'admin_teacher_attendance', icon: BookCheck },
+      { id: 'admin_finance', icon: Landmark },
+      { id: 'admin_announcements', icon: Megaphone },
+      { id: 'admin_telegram', icon: MessageSquare },
+      { id: 'admin_semester_closure', icon: FileArchive },
+      { id: 'admin_roster', icon: Shield },
+    ],
+    teacher: [
+      { id: 'teacher_dashboard', icon: LayoutDashboard },
+      { id: 'teacher_roster', icon: Users },
+      { id: 'teacher_attendance', icon: BookCheck },
+      { id: 'teacher_gradebook', icon: GraduationCap },
+      { id: 'teacher_schedule', icon: Calendar },
+      { id: 'teacher_salary', icon: ScrollText },
+    ],
+    student: [
+      { id: 'student_dashboard', icon: LayoutDashboard },
+      { id: 'student_grades', icon: GraduationCap },
+      { id: 'student_attendance', icon: BookCheck },
+      { id: 'student_timetable', icon: Calendar },
+      { id: 'student_fees', icon: Landmark },
+    ],
+  };
+  const menuItems = menus[userRole].map((item) => ({ ...item, label: navLabel(item.id, lang) }));
+  const settingsLabel = navLabel('account_settings', lang);
 
   return (
     <div
@@ -105,7 +116,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             initial={{ width: 0, opacity: 0 }}
             animate={{ width: 280, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
-            className={`${isMobile ? 'fixed top-0 bottom-0 left-0 z-40 shadow-2xl' : 'relative z-20'} flex flex-col shrink-0 glass-sidebar overflow-hidden ${rtlMode ? (isMobile ? 'left-auto right-0' : 'order-last border-r-0 border-l border-l-[#d4af37]/25') : ''}`}
+            className={`${isMobile ? 'fixed top-0 bottom-0 start-0 z-40 shadow-2xl' : 'relative z-20'} flex flex-col shrink-0 glass-sidebar overflow-hidden `}
           >
             {/* Arabic Calligraphy Watermark in Sidebar */}
             <ArabicCalligraphyBg density="heavy" />
@@ -116,12 +127,13 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             {/* Logo Area */}
             <div className="h-20 flex items-center justify-between border-b border-[#d4af37]/20 shrink-0 px-4">
               <h1 className="text-[#d4af37] font-bold leading-tight truncate px-2 text-sm md:text-base font-arabic drop-shadow-md">
-                {t('title', currentLanguage)}
+                {t('title', lang)}
               </h1>
               {isMobile && (
                 <button
                   type="button"
                   onClick={() => setSidebarOpen(false)}
+                  aria-label="Close menu"
                   className="p-1.5 rounded-lg text-emerald-300 hover:text-white"
                 >
                   <X size={18} />
@@ -130,7 +142,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             </div>
 
             {/* Navigation Menu Items */}
-            <nav className="flex-1 overflow-y-auto py-6 px-3 space-y-2">
+            <nav aria-label="Portal" className="flex-1 overflow-y-auto py-6 px-3 space-y-2">
               {menuItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = currentScreen === item.id;
@@ -138,13 +150,13 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                   <button
                     key={item.id}
                     onClick={() => handleNavClick(item.id as Screen)}
-                    className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-200 cursor-pointer text-left ${
+                    className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-200 cursor-pointer text-start ${
                       isActive
                         ? 'btn-gold font-bold shadow-[0_0_20px_rgba(16,185,129,0.3)] scale-[1.02] text-white'
-                        : 'text-emerald-100/90 hover:bg-white/10 hover:text-white hover:translate-x-1'
+                        : 'text-emerald-100/90 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    <Icon size={19} className={isActive ? 'text-[#042c22]' : 'text-[#d4af37] shrink-0'} />
+                    <Icon size={19} className={`shrink-0 ${isActive ? 'text-[#042c22]' : 'text-[#d4af37]'}`} />
                     <span className="text-xs md:text-sm font-medium tracking-wide leading-snug">{item.label}</span>
                   </button>
                 );
@@ -159,7 +171,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
                 className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 cursor-pointer ${
                   currentScreen === 'account_settings'
                     ? 'bg-gradient-to-r from-[#10b981] to-[#047857] text-white font-bold shadow-[0_0_20px_rgba(16,185,129,0.4)] scale-[1.02]'
-                    : 'text-[#6ee7b7] hover:bg-[#10b981]/20 hover:text-[#34d399] hover:translate-x-1 font-bold'
+                    : 'text-[#6ee7b7] hover:bg-[#10b981]/20 hover:text-[#34d399] font-bold'
                 }`}
               >
                 <Settings size={18} className={currentScreen === 'account_settings' ? 'text-white' : 'text-[#6ee7b7]'} />
@@ -169,18 +181,18 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
               {/* User identity chip */}
               <div className="flex items-center gap-3 px-3 py-2 bg-black/20 rounded-xl border border-white/5">
                 <div className="w-8 h-8 rounded-lg bg-[#d4af37]/20 border border-[#d4af37]/40 flex items-center justify-center text-[#d4af37] font-bold text-xs shrink-0">
-                  {(currentUser?.name?.[0] || (userRole === 'admin' ? 'A' : 'T')).toUpperCase()}
+                  {(user?.name?.[0] ?? '?').toUpperCase()}
                 </div>
-                <span className="text-white/60 text-xs font-medium truncate">{currentUser?.name || 'Authorized User'}</span>
+                <span className="text-white/60 text-xs font-medium truncate">{user?.name}</span>
               </div>
 
               {/* Logout */}
               <button
-                onClick={logout}
+                onClick={signOut}
                 className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-red-400 hover:bg-red-500/15 transition-all text-xs font-bold cursor-pointer border border-red-500/20"
               >
                 <LogOut size={18} />
-                <span>{t('logout', currentLanguage)}</span>
+                <span>{t('logout', lang)}</span>
               </button>
             </div>
           </motion.aside>
@@ -192,13 +204,15 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
         {/* Header (Sticky Top Navbar) */}
         <header
-          className="h-20 flex items-center justify-between px-6 shrink-0 z-10 glass-navbar"
+          className="h-20 flex items-center justify-between px-4 sm:px-6 shrink-0 z-10 glass-navbar"
         >
           <div className="flex items-center gap-4">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
               className="p-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-white/80 hover:text-white transition-colors cursor-pointer"
-              title="Toggle Sidebar"
+              title="Menu"
+              aria-label="Menu"
+              aria-expanded={sidebarOpen}
             >
               {sidebarOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
@@ -209,11 +223,17 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
               </div>
               <div className="hidden sm:block">
                 <h2 className="text-base font-extrabold leading-tight font-arabic drop-shadow-sm text-[#d4af37] gold-title">
-                  {t('title', currentLanguage)}
+                  {t('title', lang)}
                 </h2>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="gold-badge px-2 py-0.5 rounded-full text-[10px]">Academic Year 2025/2026</span>
-                  <span className="emerald-badge px-2 py-0.5 rounded-full text-[10px]">Semester 1</span>
+                  {term ? (
+                    <>
+                      <span className="gold-badge px-2 py-0.5 rounded-full text-[11px]">{term.yearName}</span>
+                      <span className="emerald-badge px-2 py-0.5 rounded-full text-[11px]">{term.name}</span>
+                    </>
+                  ) : (
+                    <span className="gold-badge px-2 py-0.5 rounded-full text-[11px]">No active term</span>
+                  )}
                 </div>
               </div>
             </div>
@@ -221,7 +241,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
           <div className="flex items-center gap-3">
             {/* Quick Action: Register Student */}
-            {userRole === 'admin' && (
+            {userRole === 'admin' && currentScreen !== 'admin_students' && (
               <button
                 onClick={() => setScreen('admin_students')}
                 className="hidden lg:flex items-center gap-2 bg-gradient-to-r from-[#10b981] to-[#059669] text-white text-xs font-bold px-4 py-2 rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:scale-105 transition-all cursor-pointer border border-emerald-400/30"
@@ -232,24 +252,17 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             )}
 
             {/* Language Switcher */}
-            <div
-              className="hidden md:flex items-center rounded-xl p-1 gap-0.5 border border-white/15 bg-black/20 backdrop-blur-md"
-            >
-              <Globe size={14} className="mx-2 text-[#d4af37]" />
-              {(['en', 'am', 'ar'] as const).map((lang) => (
-                <button
-                  key={lang}
-                  onClick={() => setLanguage(lang)}
-                  className={`px-2.5 py-1 text-xs rounded-lg transition-all font-bold ${
-                    currentLanguage === lang
-                      ? 'bg-[#d4af37] text-[#064e3b] shadow-sm'
-                      : 'text-white/60 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  {lang.toUpperCase()}
-                </button>
-              ))}
-            </div>
+            <label className="flex items-center gap-1.5 rounded-xl px-2.5 py-2 border border-white/15 bg-black/20 text-[#d4af37]">
+              <Globe size={15} aria-hidden />
+              <select
+                aria-label="Language"
+                value={lang}
+                onChange={(e) => setLang(e.target.value as typeof lang)}
+                className="bg-transparent text-xs font-bold text-white outline-none [&>option]:bg-[#042f22]"
+              >
+                {languages.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+              </select>
+            </label>
 
             {/* User Role Badge */}
             <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider hidden sm:inline-flex items-center gap-1 ${
@@ -260,21 +273,23 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             </span>
 
             {/* User Avatar */}
-            <div 
+            <button
+              type="button"
               onClick={() => setScreen('account_settings')}
+              aria-label={settingsLabel}
               className="w-10 h-10 rounded-xl bg-[#d4af37]/20 flex items-center justify-center text-[#d4af37] font-bold border border-[#d4af37]/40 shadow-sm text-sm cursor-pointer hover:border-[#d4af37] transition-all"
               title="Account Settings"
             >
-              {(currentUser?.name?.[0] || (userRole === 'admin' ? 'A' : 'T')).toUpperCase()}
-            </div>
+              {(user?.name?.[0] ?? '?').toUpperCase()}
+            </button>
           </div>
         </header>
 
         {/* Scrollable Main Content */}
-        <main className="flex-1 overflow-auto p-6">
+        <main id="portal-main" className="flex-1 overflow-auto p-4 sm:p-6">
           <div className="max-w-7xl mx-auto space-y-5">
-            {/* ── Scriptural Banner: shown on ALL authenticated screens ── */}
-            <ScripturalBanner />
+            {/* Dashboards already open with a quote of their own */}
+            {!currentScreen.endsWith('_dashboard') && <ScripturalBanner />}
 
             {/* Child content */}
             <motion.div

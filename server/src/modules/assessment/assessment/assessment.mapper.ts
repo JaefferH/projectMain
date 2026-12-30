@@ -14,7 +14,7 @@ type AssessmentWithRelations = {
   createdAt: Date;
   teacherAssignment?: {
     subject?: { id: string; name: string; code: string };
-    teacher?: { id: string; fullName: string; employeeNumber: string | null };
+    teacher?: { id: string; fullName: string; employeeNumber: string | null } | null;
   };
   classroom?: { id: string; name: string };
   academicTerm?: { id: string; name: string; academicYear?: { id: string; name: string } };

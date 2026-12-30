@@ -1,10 +1,10 @@
 // src/modules/announcement/announcement.routes.ts
 import { Router } from "express";
 import { announcementController } from "./announcement.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { createAnnouncementSchema, updateAnnouncementSchema } from "./announcement.validation";
-import { SYSTEM_ROLES } from "@shared/constants/roles";
+import { SYSTEM_ROLES } from "../../../shared/constants/roles";
 
 const router = Router();
 router.use(authenticate);

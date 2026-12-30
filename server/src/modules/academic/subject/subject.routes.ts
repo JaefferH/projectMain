@@ -1,8 +1,8 @@
 // src/modules/academic/subject/subject.routes.ts
 import { Router } from "express";
 import { subjectController } from "./subject.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { createSubjectSchema, updateSubjectSchema } from "./subject.validation";
 import { SYSTEM_ROLES } from "../../../shared/constants/roles";
 

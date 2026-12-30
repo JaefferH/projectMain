@@ -1,8 +1,8 @@
 // src/modules/attendance/staff/staff-attendance.routes.ts
 import { Router } from "express";
 import { staffAttendanceController } from "./staff-attendance.controller";
-import { authenticate, authorize, requireMinRole } from "@middleware/auth.middleware";
-import { validate } from "@middleware/validate.middleware";
+import { authenticate, authorize, requireMinRole } from "../../../middleware/auth.middleware";
+import { validate } from "../../../middleware/validate.middleware";
 import { createStaffAttendanceSchema, updateStaffAttendanceSchema } from "./staff-attendance.validation";
 import { SYSTEM_ROLES } from "../../../shared/constants/roles";
 

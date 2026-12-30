@@ -33,14 +33,14 @@ type ClassroomWithRelations = {
   }[];
   teacherAssignments?: {
     id: string;
-    teacherId: string;
+    teacherId: string | null;
     subjectId: string;
     weeklyPeriods: number | null;
     teacher?: {
       id: string;
       fullName: string;
       employeeNumber?: string;
-    };
+    } | null;
     subject?: {
       id: string;
       name: string;
