@@ -27,6 +27,14 @@ If the only administrator loses their password, run this in `server/` with `DATA
 4. Open the portal's Telegram page. It checks the token with Telegram and says whether the bot works.
 5. Registering a teacher or student shows a Telegram link and QR code under the sign-in details. The teacher, or the student's guardian, opens it and presses Start. It works once, for 7 days; make a new one on the Telegram page. For a guardian who is not there, press Copy message and send it to them: it has the steps and their link, in Amharic and English together, or in one language, Arabic included.
 
+## Starting a new school year
+
+1. **Academic Setup:** add the new year and its first term.
+2. **Term Closure:** close the old term and choose the new one under "Continue in". Students, classes and courses carry over.
+3. **Academic Setup > Move classes up:** check where each class goes, untick students who repeat the year, and confirm. Nobody is registered again.
+
+To move the highest class too, first add a class for it, such as "Graduates 2027".
+
 ## Backups
 
 Check the backup or restore window your database plan includes, and make a copy before big changes such as closing a term.

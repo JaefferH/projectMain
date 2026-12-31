@@ -319,6 +319,89 @@ router.post(
   }, 201),
 );
 
+/**
+ * Moves many students to other classes in one step, such as every class up a grade in a new school year.
+ * All moves count from where the students are now, so Grade 1 can join Grade 2 while Grade 2 leaves for Grade 3.
+ * Names, sign-ins, personal teachers, fees and earlier terms are not touched.
+ */
+router.post(
+  "/classes/move-up",
+  route(["admin"], async (ctx, req) => {
+    const input = parse(
+      z.object({
+        termId: z.string().min(1),
+        moves: z
+          .array(
+            z.object({
+              fromClassId: z.string().min(1),
+              toClassId: z.string().min(1),
+              studentIds: z.array(z.string().min(1)).min(1, "is empty").max(1000),
+            }),
+          )
+          .min(1, "is empty")
+          .max(200),
+      }),
+      req.body,
+    );
+    const from = new Set(input.moves.map((m) => m.fromClassId));
+    if (from.size !== input.moves.length) throw AppError.badRequest("The same class appears twice.");
+    if (input.moves.some((m) => m.fromClassId === m.toClassId)) throw AppError.badRequest("Choose a different class to move into.");
+    const changed = () => AppError.conflict("The class lists have changed since you opened this page. Nothing was moved. Reload and try again.");
+
+    return prisma.$transaction(
+      async (tx) => {
+        const term = await openTerm(tx, ctx, input.termId);
+        if (!term.isCurrent) throw changed();
+        const classIds = [...new Set(input.moves.flatMap((m) => [m.fromClassId, m.toClassId]))].sort();
+        for (const classId of classIds) await lock(tx, `class:${classId}`);
+        const classes = await tx.classroom.findMany({
+          where: { id: { in: classIds }, branchId: ctx.branchId, academicYearId: term.academicYearId },
+        });
+        if (classes.length !== classIds.length) throw changed();
+        const nameOf = new Map(classes.map((c) => [c.id, c.name]));
+
+        const enrolled = await tx.studentEnrollment.findMany({
+          where: { classroomId: { in: classIds }, academicTermId: term.id, isActive: true },
+          select: { id: true, studentId: true, classroomId: true },
+        });
+        const byStudent = new Map(enrolled.map((e) => [e.studentId, e]));
+        const count = new Map(classIds.map((classId) => [classId, enrolled.filter((e) => e.classroomId === classId).length]));
+        const plan = input.moves.map((m) => {
+          const ids = [...new Set(m.studentIds)].map((studentId) => {
+            const e = byStudent.get(studentId);
+            if (e?.classroomId !== m.fromClassId) throw changed();
+            return e.id;
+          });
+          count.set(m.fromClassId, count.get(m.fromClassId)! - ids.length);
+          count.set(m.toClassId, count.get(m.toClassId)! + ids.length);
+          return { toClassId: m.toClassId, ids };
+        });
+
+        // Marks belong to the class where they were earned. Marks already entered mean the old year isn't closed yet.
+        const marked = await tx.assessmentResult.findFirst({
+          where: { enrollmentId: { in: plan.flatMap((p) => p.ids) } },
+          select: { enrollment: { select: { classroomId: true } } },
+        });
+        if (marked) {
+          throw AppError.conflict(
+            `${nameOf.get(marked.enrollment.classroomId)} already has grades in ${term.name}, so its students can't be moved together. If ${term.name} is last year's term, close it first. Nothing was moved.`,
+          );
+        }
+        for (const c of classes) {
+          const joining = plan.some((p) => p.toClassId === c.id);
+          if (joining && c.capacity != null && count.get(c.id)! > c.capacity) {
+            throw AppError.conflict(`${c.name} has room for ${c.capacity} students, but would have ${count.get(c.id)}. Nothing was moved.`);
+          }
+        }
+
+        for (const p of plan) await tx.studentEnrollment.updateMany({ where: { id: { in: p.ids } }, data: { classroomId: p.toClassId } });
+        return { students: plan.reduce((a, p) => a + p.ids.length, 0), classes: plan.length };
+      },
+      { timeout: 25_000 },
+    );
+  }),
+);
+
 router.put(
   "/classes/:id",
   route(["admin"], async (ctx, req) => {

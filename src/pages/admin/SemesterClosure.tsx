@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { CheckCircle, FileArchive } from 'lucide-react';
+import { ArrowUpCircle, CheckCircle, FileArchive } from 'lucide-react';
 import { FormField, SelectField } from '@/components/SlideModal';
+import MoveClassesUp from '@/components/portal/MoveClassesUp';
 import { Btn, Empty, ErrorNote, PageHeader, Panel, useAction } from '@/components/portal/ui';
 import { api } from '@/lib/api';
 import { birr } from '@/lib/format';
@@ -14,6 +15,8 @@ export default function SemesterClosure() {
   const [nextId, setNextId] = useState('');
   const [typed, setTyped] = useState('');
   const [result, setResult] = useState<{ closed: string; students: number; courses: number } | null>(null);
+  const [moving, setMoving] = useState(false);
+  const newYear = students.some((s) => s.lastYearClassName && s.lastYearClassName === s.className);
 
   const options = years.flatMap((y) => y.terms.filter((t) => !t.closedAt && t.id !== term?.id).map((t) => ({ id: t.id, label: `${t.name}, ${y.name}` })));
   const owed = students.reduce((a, s) => a + Math.max(0, s.fees?.balance ?? 0), 0);
@@ -34,6 +37,7 @@ export default function SemesterClosure() {
       {result && (
         <Panel>
           <p role="status" className="flex items-start gap-3 text-emerald-100"><CheckCircle className="text-emerald-400 shrink-0" /> {result.closed} is closed. {result.students} student(s) and {result.courses} course(s) were carried into the next term. Every old record can still be read on the student's file.</p>
+          {newYear && <Btn kind="gold" icon={ArrowUpCircle} className="mt-4" onClick={() => setMoving(true)}>Move classes up</Btn>}
         </Panel>
       )}
       {!term ? (
@@ -44,7 +48,7 @@ export default function SemesterClosure() {
             <ul className="list-disc ps-5 space-y-1.5">
               <li>{students.length} students and {courses.length} courses are in this term, with {birr(owed)} in fees still owed. Unpaid fees stay on each student's balance.</li>
               <li>Grades and attendance are kept for good, but nobody can change them afterwards.</li>
-              <li>With a next term chosen, classes, courses, teachers, students and the same fees carry over. In a new year, classes keep their names, so move students up afterwards.</li>
+              <li>With a next term chosen, classes, courses, teachers, students and the same fees carry over. In a new year, classes keep their names. Press “Move classes up” afterwards.</li>
               <li>This can't be undone.</li>
             </ul>
             <SelectField label="Continue in" value={nextId} onChange={(e) => setNextId(e.target.value)} hint={options.length ? undefined : 'To carry over, first add the next term in Academic Setup.'}>
@@ -57,6 +61,7 @@ export default function SemesterClosure() {
           </form>
         </Panel>
       )}
+      <MoveClassesUp open={moving} onClose={() => setMoving(false)} />
     </div>
   );
 }
