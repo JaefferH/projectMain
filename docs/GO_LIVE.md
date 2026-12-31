@@ -24,7 +24,8 @@ If the only administrator loses their password, run this in `server/` with `DATA
    curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
      -d "url=https://YOUR-ADDRESS/api/telegram/webhook" -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
    ```
-4. On the portal's Telegram page, make a code for each guardian or teacher. They send it to the bot, and are connected.
+4. Open the portal's Telegram page. It checks the token with Telegram and says whether the bot works.
+5. On the same page, make a code for each guardian or teacher. They send it to the bot, and are connected.
 
 ## Backups
 

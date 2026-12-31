@@ -6,11 +6,18 @@ import { api } from '@/lib/api';
 import { useDataStore } from '@/store/useDataStore';
 
 interface Status {
+  bot: { state: 'missing' | 'refused' | 'unreachable' | 'working'; username?: string; webhook?: 'connected' | 'missing' | 'failing' };
   configured: boolean;
   linkCodes: boolean;
   guardians: { total: number; linked: number };
   teachers: { total: number; linked: number };
 }
+
+const PROBLEMS = {
+  missing: 'The bot is not set up. Add TELEGRAM_BOT_TOKEN in Vercel for Production, then redeploy.',
+  refused: 'Telegram does not accept the saved bot token, so no message can be sent. Copy the token again from @BotFather, save it as TELEGRAM_BOT_TOKEN in Vercel for Production, then redeploy.',
+  unreachable: 'Telegram did not answer just now, so the bot could not be checked. Try again in a minute.',
+};
 
 const TEMPLATES = [
   ['Attendance', 'As-salamu alaykum [Parent Name], [Student Name] was marked absent today. Please contact the school office.'],
@@ -49,8 +56,17 @@ export default function TelegramHub() {
       {!status && !error && <Loading />}
       {status && (
         <>
-          {!status.configured && (
-            <ErrorNote>Telegram is not set up, so no message can be sent yet. Add TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET to the server settings. The steps are in the project README.</ErrorNote>
+          {status.bot.state !== 'working' ? (
+            <div className="space-y-3"><ErrorNote>{PROBLEMS[status.bot.state]}</ErrorNote><Btn onClick={read}>Check again</Btn></div>
+          ) : (
+            <Panel title="School bot" icon={MessageSquare}>
+              <p className="text-sm text-emerald-50/85">
+                The bot works: <a className="text-[#d4af37] font-semibold hover:underline" href={`https://t.me/${status.bot.username}`} target="_blank" rel="noreferrer">@{status.bot.username}</a>
+              </p>
+              {status.bot.webhook === 'missing' && <div className="mt-3"><ErrorNote>The bot can send, but it cannot receive codes yet. Do the setWebhook step in the go-live guide.</ErrorNote></div>}
+              {status.bot.webhook === 'failing' && <div className="mt-3"><ErrorNote>Telegram could not deliver recent messages to the school. Repeat the setWebhook step with the same secret as TELEGRAM_WEBHOOK_SECRET.</ErrorNote></div>}
+              {!status.linkCodes && <div className="mt-3"><ErrorNote>TELEGRAM_WEBHOOK_SECRET is missing in Vercel, so codes cannot be made yet.</ErrorNote></div>}
+            </Panel>
           )}
           <Stats
             items={[
