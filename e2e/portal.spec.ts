@@ -147,6 +147,28 @@ test('registered student is saved and appears only for the right teacher', async
   await expect(bilal.getByText('Zayd Ali')).toHaveCount(0);
 });
 
+test('signing in still opens the portal when the site was updated while the tab was open', async ({ browser }) => {
+  // Not newPage(): the missing files cause errors here on purpose.
+  const page = await (await browser.newContext()).newPage();
+  let updated = true;
+  // The old portal files are gone: the server answers with the website page instead, as Vercel does.
+  await page.route(/assets\/(MainLayout|\w+Dashboard)-/, (r) => (updated ? r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }) : r.continue()));
+  await page.goto('/portal');
+  await fillLogin(page, accounts.amina.username, accounts.amina.password);
+  await page.waitForEvent('framenavigated', { predicate: () => page.url().endsWith('/portal/teacher') });
+  updated = false; // reloading fetches the current version
+  await expect(page.getByRole('heading', { name: 'Welcome, Amina Yusuf' })).toBeVisible();
+
+  // If the files can't be had at all, the person gets a message instead of an empty green page.
+  updated = true;
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Reload page' })).toBeVisible();
+  updated = false;
+  await page.getByRole('button', { name: 'Reload page' }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome, Amina Yusuf' })).toBeVisible();
+  await page.context().close();
+});
+
 test('teacher saves attendance and grades; both survive refresh and reach the student', async ({ browser }) => {
   const a = pages.amina;
   await go(a, 'Attendance');
