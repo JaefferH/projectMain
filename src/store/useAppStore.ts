@@ -22,6 +22,7 @@ export const PATHS = {
   admin_finance: '/portal/admin/finance',
   admin_announcements: '/portal/admin/announcements',
   admin_telegram: '/portal/admin/telegram',
+  admin_closed_terms: '/portal/admin/closed-terms',
   admin_semester_closure: '/portal/admin/term-closure',
   admin_roster: '/portal/admin/administrators',
   teacher_dashboard: '/portal/teacher',

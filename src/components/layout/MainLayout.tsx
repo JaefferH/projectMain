@@ -7,7 +7,7 @@ import { navLabel } from '../../lib/navLabels';
 import { t } from '../../lib/translations';
 import { 
   LayoutDashboard, Users, GraduationCap, BookOpen, Calendar, BookCheck, ScrollText, 
-  LogOut, Menu, X, Globe, Settings, MessageSquare, Briefcase, FileArchive, Shield, Landmark, Plus, CalendarRange, Megaphone, Award
+  LogOut, Menu, X, Globe, Settings, MessageSquare, Briefcase, FileArchive, Shield, Landmark, Plus, CalendarRange, Megaphone, Award, Archive
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ScripturalBanner from './ScripturalBanner';
@@ -60,6 +60,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       { id: 'admin_announcements', icon: Megaphone },
       { id: 'admin_telegram', icon: MessageSquare },
       { id: 'admin_semester_closure', icon: FileArchive },
+      { id: 'admin_closed_terms', icon: Archive },
       { id: 'admin_roster', icon: Shield },
     ],
     teacher: [

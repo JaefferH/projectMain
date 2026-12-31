@@ -269,6 +269,31 @@ test('archiving removes the student everywhere and restoring brings them back', 
   await expect(row(p, 'Zayd Ali')).toContainText('Bilal Omar');
 });
 
+test("one student's whole file can be downloaded or printed on any day, by the office only", async () => {
+  const p = pages.admin;
+  await p.getByRole('button', { name: 'View Zayd Ali' }).click();
+  const download = p.waitForEvent('download');
+  await dialog(p).getByRole('button', { name: 'Download Excel' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^STU_\d+_Zayd_Ali_.*\.xlsx$/);
+  await p.evaluate(() => {
+    // Keep the page that would be printed, without opening the print window.
+    const add = document.body.append.bind(document.body);
+    document.body.append = (...nodes) => { add(...nodes); (nodes[0] as HTMLIFrameElement).contentWindow!.print = () => {}; };
+  });
+  await dialog(p).getByRole('button', { name: 'Print or save as PDF' }).click();
+  const printed = p.frameLocator('iframe').locator('body');
+  await expect(printed).toContainText('Student file: Zayd Ali');
+  await expect(printed).toContainText('Semester 1, 2026/2027, Grade 4 - B');
+  await expect(printed).toContainText(/RCP-/);
+  await dialog(p).getByRole('button', { name: 'Close' }).last().click();
+  await pages.bilal.reload();
+  await go(pages.bilal, 'My Students');
+  await pages.bilal.getByRole('button', { name: 'View Zayd Ali' }).first().click();
+  await expect(dialog(pages.bilal).getByText('Student ID')).toBeVisible();
+  await expect(dialog(pages.bilal).getByRole('button', { name: 'Download Excel' })).toHaveCount(0);
+  await dialog(pages.bilal).getByRole('button', { name: 'Close' }).last().click();
+});
+
 test('closing the term carries students forward', async () => {
   const p = pages.admin;
   await go(p, 'Term Closure');
@@ -279,6 +304,17 @@ test('closing the term carries students forward', async () => {
   await expect(p.locator('header').getByText('Semester 2')).toBeVisible();
   await go(p, 'Students & Guardians');
   await expect(row(p, 'Zayd Ali')).toContainText('Grade 4');
+});
+
+test('the closed term can be read as a whole and downloaded', async () => {
+  const p = pages.admin;
+  await go(p, 'Closed Terms');
+  await expect(p.getByText(/^Closed on /)).toBeVisible();
+  await expect(row(p, 'Zayd Ali')).toContainText('Grade 4');
+  await p.getByLabel('Class', { exact: true }).selectOption({ label: 'Grade 4 - B' });
+  const download = p.waitForEvent('download');
+  await p.getByRole('button', { name: 'Download Excel for Grade 4 - B' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^Semester_1_2026_2027_Grade_4_B_.*\.xlsx$/);
 });
 
 test('a new school year: the class moves up in one step, and nobody registers again', async () => {

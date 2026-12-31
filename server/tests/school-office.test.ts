@@ -277,8 +277,60 @@ test("closing a term keeps history, carries the school over, and locks the old r
   assert.deepEqual(receipts.map((x: any) => x.amount), [800, 200]);
 });
 
+test("a closed term can be read as a whole, and only once it is closed", async () => {
+  const [first, second] = s.terms;
+  const path = `/portal/terms/${first.id}/archive`;
+  const archive = await s.admin.ok("GET", path);
+  assert.deepEqual([archive.term.name, archive.term.yearName], ["Semester 1", "2026/2027"]);
+  const mine = archive.students.find((x: any) => x.id === student.id);
+  assert.equal(mine.className, s.a.name);
+  assert.equal(mine.attendance.total, 1);
+  // The debt of the closed term was settled later; the archive shows it as paid.
+  assert.deepEqual([mine.fees.total, mine.fees.paid, mine.fees.balance], [1200, 1200, 0]);
+  assert.deepEqual(mine.fees.payments.map((p: any) => p.amount), [400, 800]);
+  const record = await s.admin.ok("GET", `/portal/students/${student.id}/record`);
+  const old = record.terms.find((t: any) => t.closed);
+  assert.deepEqual(mine.results.map((r: any) => [r.courseId, r.total, r.complete]), old.grades.map((g: any) => [g.courseId, g.total, g.complete]));
+  const { comments, more } = await s.admin.ok("GET", `${path}/comments`);
+  assert.equal(more, false);
+  assert.equal(comments.length, old.grades.filter((g: any) => g.comment).length);
+
+  await s.admin.no(409, "GET", `/portal/terms/${second.id}/archive`);
+  await s.admin.no(409, "GET", `/portal/terms/${second.id}/archive/comments`);
+  await s.admin.no(404, "GET", "/portal/terms/nope/archive");
+  await pupil.no(403, "GET", path);
+});
+
+test("closed term results: averages, missing marks, a class change and students who left", async () => {
+  const term = s.terms[1].id;
+  const [x, y] = await Promise.all(["Hana", "Idris"].map((fullName) => s.admin.ok("POST", "/portal/students", newStudent(s.b.id, { fullName, totalFee: 0 })).then((r: any) => r.student)));
+  const make = (name: string, classId: string) => s.admin.ok("POST", "/portal/courses", { name, classId, teacherId: s.t1.teacher.id });
+  const [fiqhB, arabicB, fiqhA] = [await make("Fiqh", s.b.id), await make("Arabic", s.b.id), await make("Fiqh", s.a.id)];
+  const mark = (courseId: string, studentId: string, m: (number | null)[], comment = "") =>
+    s.admin.ok("PUT", "/portal/grades", { courseId, records: [{ studentId, quiz1: m[0], quiz2: m[1], midExam: m[2], finalExam: m[3], comment }] });
+  await mark(fiqhB.id, x.id, [10, 10, 20, 30], "Good");
+  await mark(arabicB.id, x.id, [15, 15, 30, 31]);
+  await mark(fiqhB.id, y.id, [10, null, 20, null]);
+  // Idris moves to class A and finishes Fiqh there, then leaves.
+  await s.admin.ok("PUT", `/portal/students/${y.id}`, newStudent(s.a.id, { fullName: "Idris", totalFee: 0 }));
+  await mark(fiqhA.id, y.id, [10, 10, 20, 20]);
+  await s.admin.ok("DELETE", `/portal/students/${y.id}`);
+  await s.admin.ok("POST", `/portal/terms/${term}/close`, {});
+
+  const { students, classes, courses } = await s.admin.ok("GET", `/portal/terms/${term}/archive`);
+  const find = (id: string) => students.find((z: any) => z.id === id);
+  assert.deepEqual([find(x.id).average, find(x.id).marks, find(x.id).left], [80.5, "complete", false]);
+  // Seerah in class A was never marked for Idris, so his marks are incomplete; the abandoned Fiqh does not count.
+  assert.deepEqual([find(y.id).average, find(y.id).marks, find(y.id).left], [60, "incomplete", true]);
+  assert.deepEqual(find(y.id).results.filter((r: any) => r.counted).map((r: any) => r.courseId), [fiqhA.id]);
+  assert.equal(find(student.id).marks, "none");
+  assert.deepEqual(classes.map((c: any) => c.name), [s.a.name, s.b.name]);
+  assert.equal(courses.length, 4);
+  const { comments } = await s.admin.ok("GET", `/portal/terms/${term}/archive/comments`);
+  assert.deepEqual(comments, [{ studentId: x.id, courseId: fiqhB.id, comment: "Good" }]);
+});
+
 test("closing the last term without a next one leaves the school safely without a term", async () => {
-  await s.admin.ok("POST", `/portal/terms/${s.terms[1].id}/close`, {});
   const d = await s.admin.data();
   assert.equal(d.term, null);
   assert.match(await s.admin.no(409, "POST", "/portal/students", newStudent(s.a.id)), /no active term/);

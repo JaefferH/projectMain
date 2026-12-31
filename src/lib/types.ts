@@ -237,6 +237,32 @@ export interface StudentRecord {
   }[];
 }
 
+/** A whole closed term, read-only. */
+export interface TermArchive {
+  term: { id: string; name: string; yearName: string; startDate: string; endDate: string; closedAt: string };
+  classes: { id: string; name: string; homeroomTeacherName: string | null }[];
+  courses: { id: string; name: string; classId: string; className: string; teacherName: string | null }[];
+  students: ArchivedStudent[];
+}
+export interface ArchivedStudent {
+  id: string;
+  registrationNumber: string;
+  fullName: string;
+  fathersName: string;
+  gender: 'MALE' | 'FEMALE' | null;
+  classId: string;
+  className: string;
+  /** Left the school before the term was closed. */
+  left: boolean;
+  /** Mean total of the courses with every mark entered. */
+  average: number | null;
+  marks: 'complete' | 'incomplete' | 'none';
+  /** Scores are in the order of SLOTS. Only counted results are part of the average. */
+  results: { courseId: string; scores: (number | null)[]; total: number; complete: boolean; counted: boolean }[];
+  attendance: { present: number; absent: number; permission: number; total: number };
+  fees: { total: number; paid: number; balance: number; payments: Omit<Receipt, 'id' | 'notes'>[] };
+}
+
 export interface Credentials {
   username: string;
   password: string;

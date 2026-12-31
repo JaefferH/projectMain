@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpCircle, CheckCircle, FileArchive } from 'lucide-react';
+import { Archive, ArrowUpCircle, CheckCircle, FileArchive } from 'lucide-react';
 import { FormField, SelectField } from '@/components/SlideModal';
 import MoveClassesUp from '@/components/portal/MoveClassesUp';
 import { Btn, Empty, ErrorNote, PageHeader, Panel, useAction } from '@/components/portal/ui';
@@ -36,8 +36,11 @@ export default function SemesterClosure() {
       <PageHeader icon={FileArchive} title="Academic Term Closure" sub="Finish a term and carry the school into the next one" />
       {result && (
         <Panel>
-          <p role="status" className="flex items-start gap-3 text-emerald-100"><CheckCircle className="text-emerald-400 shrink-0" /> {result.closed} is closed. {result.students} student(s) and {result.courses} course(s) were carried into the next term. Every old record can still be read on the student's file.</p>
-          {newYear && <Btn kind="gold" icon={ArrowUpCircle} className="mt-4" onClick={() => setMoving(true)}>Move classes up</Btn>}
+          <p role="status" className="flex items-start gap-3 text-emerald-100"><CheckCircle className="text-emerald-400 shrink-0" /> {result.closed} is closed. {result.students} student(s) and {result.courses} course(s) were carried into the next term. Every old record can still be read under Closed Terms.</p>
+          <div className="flex flex-wrap gap-2 mt-4">
+            {newYear && <Btn kind="gold" small icon={ArrowUpCircle} onClick={() => setMoving(true)}>Move classes up</Btn>}
+            <Btn small icon={Archive} onClick={() => setScreen('admin_closed_terms')}>Open Closed Terms</Btn>
+          </div>
         </Panel>
       )}
       {!term ? (
