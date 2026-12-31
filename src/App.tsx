@@ -1,8 +1,10 @@
-import { type ComponentType, type LazyExoticComponent, Suspense, lazy, useEffect } from 'react';
+import { type ComponentType, type LazyExoticComponent, Suspense, useEffect } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Toaster } from 'sonner';
+import { lazyPage } from '@/lib/lazyPage';
 import { LanguageProvider, useI18n } from '@/lib/i18n';
 import { ThemeProvider } from '@/lib/theme';
+import ErrorBoundary from './components/ErrorBoundary';
 import PasswordForm from './components/portal/PasswordForm';
 import { Btn, ErrorNote, Loading } from './components/portal/ui';
 import About from './routes/about';
@@ -14,39 +16,48 @@ import Programs from './routes/programs';
 import { type Screen, isPublic, useAppStore } from './store/useAppStore';
 import { useDataStore } from './store/useDataStore';
 
-const MainLayout = lazy(() => import('./components/layout/MainLayout'));
-const Attendance = lazy(() => import('./pages/teacher/AttendanceSystem'));
-const Gradebook = lazy(() => import('./pages/teacher/Gradebook'));
+const loadLayout = () => import('./components/layout/MainLayout');
+const loadDashboards = {
+  admin: () => import('./pages/admin/AdminDashboard'),
+  teacher: () => import('./pages/teacher/TeacherDashboard'),
+  student: () => import('./pages/student/StudentDashboard'),
+};
+/** Downloads what comes right after signing in while the person is still typing. */
+const preloadPortal = () => [loadLayout, ...Object.values(loadDashboards)].forEach((load) => load().catch(() => {}));
+
+const MainLayout = lazyPage(loadLayout);
+const Attendance = lazyPage(() => import('./pages/teacher/AttendanceSystem'));
+const Gradebook = lazyPage(() => import('./pages/teacher/Gradebook'));
 
 const PUBLIC: Partial<Record<Screen, ComponentType>> = { landing: Home, about: About, programs: Programs, contact: Contact, faq: Faq };
 
 /** Which screens exist for which role. The server checks permissions again on every request. */
 const PRIVATE: Partial<Record<Screen, LazyExoticComponent<ComponentType>>> = {
-  admin_dashboard: lazy(() => import('./pages/admin/AdminDashboard')),
-  admin_students: lazy(() => import('./pages/admin/StudentLedgerHub')),
-  admin_teachers: lazy(() => import('./pages/admin/TeacherLedgerHub')),
-  admin_academics: lazy(() => import('./pages/admin/AcademicSetup')),
-  admin_courses: lazy(() => import('./pages/admin/CourseManagement')),
+  admin_dashboard: lazyPage(loadDashboards.admin),
+  admin_students: lazyPage(() => import('./pages/admin/StudentLedgerHub')),
+  admin_teachers: lazyPage(() => import('./pages/admin/TeacherLedgerHub')),
+  admin_academics: lazyPage(() => import('./pages/admin/AcademicSetup')),
+  admin_courses: lazyPage(() => import('./pages/admin/CourseManagement')),
   admin_attendance: Attendance,
   admin_grades: Gradebook,
-  admin_teacher_attendance: lazy(() => import('./pages/admin/TeacherAttendancePage')),
-  admin_finance: lazy(() => import('./pages/admin/InstituteFinanceTracker')),
-  admin_announcements: lazy(() => import('./pages/admin/Announcements')),
-  admin_telegram: lazy(() => import('./pages/admin/TelegramHub')),
-  admin_semester_closure: lazy(() => import('./pages/admin/SemesterClosure')),
-  admin_roster: lazy(() => import('./pages/admin/AdminRoster')),
-  teacher_dashboard: lazy(() => import('./pages/teacher/TeacherDashboard')),
-  teacher_roster: lazy(() => import('./pages/teacher/StudentRoster')),
+  admin_teacher_attendance: lazyPage(() => import('./pages/admin/TeacherAttendancePage')),
+  admin_finance: lazyPage(() => import('./pages/admin/InstituteFinanceTracker')),
+  admin_announcements: lazyPage(() => import('./pages/admin/Announcements')),
+  admin_telegram: lazyPage(() => import('./pages/admin/TelegramHub')),
+  admin_semester_closure: lazyPage(() => import('./pages/admin/SemesterClosure')),
+  admin_roster: lazyPage(() => import('./pages/admin/AdminRoster')),
+  teacher_dashboard: lazyPage(loadDashboards.teacher),
+  teacher_roster: lazyPage(() => import('./pages/teacher/StudentRoster')),
   teacher_attendance: Attendance,
   teacher_gradebook: Gradebook,
-  teacher_schedule: lazy(() => import('./pages/teacher/MySchedule')),
-  teacher_salary: lazy(() => import('./pages/teacher/MySalaryLedger')),
-  student_dashboard: lazy(() => import('./pages/student/StudentDashboard')),
-  student_grades: lazy(() => import('./pages/student/StudentGrades')),
-  student_attendance: lazy(() => import('./pages/student/StudentAttendance')),
-  student_timetable: lazy(() => import('./pages/student/StudentTimetable')),
-  student_fees: lazy(() => import('./pages/student/StudentFees')),
-  account_settings: lazy(() => import('./pages/AccountSettings')),
+  teacher_schedule: lazyPage(() => import('./pages/teacher/MySchedule')),
+  teacher_salary: lazyPage(() => import('./pages/teacher/MySalaryLedger')),
+  student_dashboard: lazyPage(loadDashboards.student),
+  student_grades: lazyPage(() => import('./pages/student/StudentGrades')),
+  student_attendance: lazyPage(() => import('./pages/student/StudentAttendance')),
+  student_timetable: lazyPage(() => import('./pages/student/StudentTimetable')),
+  student_fees: lazyPage(() => import('./pages/student/StudentFees')),
+  account_settings: lazyPage(() => import('./pages/AccountSettings')),
 };
 
 const FullPage = ({ children }: { children: React.ReactNode }) => (
@@ -78,6 +89,11 @@ function PortalApp() {
     if (user && !mustChange) void load();
   }, [user?.id, mustChange, load]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const signedOut = session === 'ready' && !user;
+  useEffect(() => {
+    if (signedOut) preloadPortal();
+  }, [signedOut]);
+
   const allowed = user && (currentScreen === 'account_settings' || currentScreen.startsWith(`${user.role}_`));
   useEffect(() => {
     if (user && !allowed) setScreen(`${user.role}_dashboard`);
@@ -92,7 +108,7 @@ function PortalApp() {
       <Suspense fallback={<FullPage><Loading /></FullPage>}>
         <MainLayout>
           {status === 'error' && <div className="mb-5 space-y-3"><ErrorNote>{error}</ErrorNote><Btn onClick={load}>Try again</Btn></div>}
-          {status === 'loading' || status === 'idle' ? <Loading /> : <Suspense fallback={<Loading />}>{Page && <Page key={currentScreen} />}</Suspense>}
+          {status === 'loading' || status === 'idle' ? <Loading /> : <ErrorBoundary key={currentScreen}><Suspense fallback={<Loading />}>{Page && <Page />}</Suspense></ErrorBoundary>}
         </MainLayout>
       </Suspense>
     </div>
@@ -112,7 +128,7 @@ export default function App() {
     <ThemeProvider>
       <LanguageProvider>
         <MotionConfig reducedMotion="user">
-          <Screens />
+          <ErrorBoundary><Screens /></ErrorBoundary>
           <Toaster theme="dark" position="top-center" richColors closeButton />
         </MotionConfig>
       </LanguageProvider>
