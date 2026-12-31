@@ -49,6 +49,8 @@ type StudentRow = Prisma.UserProfileGetPayload<{ include: ReturnType<typeof stud
 
 function toStudent(row: StudentRow, ctx: Ctx, termId?: string) {
   const enrollment = row.studentEnrollments.find((e) => e.academicTermId === termId && e.isActive);
+  // Enrollments are newest first, so this is the class they finished the previous year in.
+  const lastYear = enrollment && row.studentEnrollments.find((e) => e.classroom.academicYearId !== enrollment.classroom.academicYearId);
   const guardian = row.studentGuardians[0]?.guardian;
   return {
     id: row.id,
@@ -67,6 +69,7 @@ function toStudent(row: StudentRow, ctx: Ctx, termId?: string) {
     className: enrollment?.classroom.name ?? null,
     grade: enrollment?.classroom.gradeLevel ?? null,
     section: enrollment?.classroom.section ?? null,
+    lastYearClassName: lastYear?.classroom.name ?? null,
     leadTeacherId: enrollment?.leadTeacher?.id ?? null,
     leadTeacherName: enrollment?.leadTeacher?.fullName ?? null,
     guardian: guardian

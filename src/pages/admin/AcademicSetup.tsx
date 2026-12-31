@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { CalendarRange, Edit2, Plus, School, Trash2 } from 'lucide-react';
+import { ArrowUpCircle, CalendarRange, Edit2, Plus, School, Trash2 } from 'lucide-react';
+import MoveClassesUp from '@/components/portal/MoveClassesUp';
 import SlideModal, { FormField, SelectField, SubmitBtn } from '@/components/SlideModal';
 import { Badge, Btn, Confirm, Empty, ErrorNote, IconBtn, PageHeader, Panel, Table, useAction } from '@/components/portal/ui';
 import { api } from '@/lib/api';
@@ -20,6 +21,7 @@ export default function AcademicSetup() {
   const activate = useAction();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [form, setForm] = useState(EMPTY);
+  const [moving, setMoving] = useState(false);
   const [removing, setRemoving] = useState<SchoolClass | null>(null);
 
   const open = (next: Editing) => {
@@ -99,7 +101,10 @@ export default function AcademicSetup() {
       ))}
 
       {term && (
-        <Panel title={`Classes and sections, ${term.yearName}`} icon={School}>
+        <Panel
+          title={`Classes and sections, ${term.yearName}`} icon={School}
+          action={classes.length > 1 && <Btn small icon={ArrowUpCircle} onClick={() => setMoving(true)}>Move classes up</Btn>}
+        >
           {classes.length === 0 ? (
             <Empty>No classes yet. Add one so students can be registered.</Empty>
           ) : (
@@ -149,6 +154,7 @@ export default function AcademicSetup() {
           <SubmitBtn label="Save" busy={busy} />
         </form>
       </SlideModal>
+      <MoveClassesUp open={moving} onClose={() => setMoving(false)} />
       <Confirm open={Boolean(removing)} title="Delete class" action="Delete class" onClose={() => setRemoving(null)} onConfirm={() => api.delete(`/portal/classes/${removing!.id}`)}>
         {removing?.name} will be deleted. This works only while it has no students, courses or records.
       </Confirm>

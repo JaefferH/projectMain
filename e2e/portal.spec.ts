@@ -281,6 +281,57 @@ test('closing the term carries students forward', async () => {
   await expect(row(p, 'Zayd Ali')).toContainText('Grade 4');
 });
 
+test('a new school year: the class moves up in one step, and nobody registers again', async () => {
+  const p = pages.admin;
+  await go(p, 'Academic Setup');
+  await p.getByRole('button', { name: 'Add year' }).click();
+  await dialog(p).getByLabel(/^Name/).fill('2027/2028');
+  await dialog(p).getByLabel(/^Starts/).fill('2027-09-01');
+  await dialog(p).getByLabel(/^Ends/).fill('2028-08-31');
+  await dialog(p).getByRole('button', { name: 'Save' }).click();
+  await expect(dialog(p)).toHaveCount(0);
+  await p.getByRole('button', { name: 'Add term' }).first().click();
+  await dialog(p).getByLabel(/^Name/).fill('First term');
+  await dialog(p).getByLabel(/^Starts/).fill('2027-09-01');
+  await dialog(p).getByLabel(/^Ends/).fill('2028-01-31');
+  await dialog(p).getByRole('button', { name: 'Save' }).click();
+  await expect(dialog(p)).toHaveCount(0);
+  await go(p, 'Term Closure');
+  await p.getByLabel(/^Continue in/).selectOption({ label: 'First term, 2027/2028' });
+  await p.getByLabel(/^Type "Semester 2"/).fill('Semester 2');
+  await p.getByRole('button', { name: 'Close Semester 2' }).click();
+  await expect(p.getByRole('button', { name: 'Move classes up' })).toBeVisible();
+
+  await go(p, 'Academic Setup');
+  await p.getByRole('button', { name: 'Add class' }).click();
+  await dialog(p).getByLabel(/^Grade or level/).fill('Grade 5');
+  await dialog(p).getByLabel(/^Section/).fill('B');
+  await dialog(p).getByRole('button', { name: 'Save' }).click();
+  await expect(dialog(p)).toHaveCount(0);
+  await p.getByRole('button', { name: 'Move classes up' }).click();
+  const from = dialog(p).getByLabel(/^Grade 4 - B \(1 student\)/);
+  await expect(from.locator('option:checked')).toHaveText('Grade 5 - B');
+  await dialog(p).getByRole('button', { name: 'Choose students' }).click();
+  await dialog(p).getByLabel(/Zayd Ali/).uncheck();
+  await expect(dialog(p).getByRole('button', { name: 'Choose a class to move' })).toBeDisabled();
+  await dialog(p).getByLabel(/Zayd Ali/).check();
+  await dialog(p).getByRole('button', { name: 'Check the move of 1 student' }).click();
+  await expect(dialog(p).getByRole('list', { name: 'Moves' })).toContainText('Grade 4 - B to Grade 5 - B: 1 student');
+  await dialog(p).getByRole('button', { name: 'Move 1 student' }).click();
+  await expect(dialog(p).getByRole('status')).toContainText('1 student moved');
+  await dialog(p).getByRole('button', { name: 'Done' }).click();
+
+  // Opening it again must not suggest a second move for someone who has already moved up.
+  await p.getByRole('button', { name: 'Move classes up' }).click();
+  await expect(dialog(p).getByRole('button', { name: 'Choose a class to move' })).toBeDisabled();
+  await dialog(p).getByRole('button', { name: 'Close' }).click();
+  await go(p, 'Students & Guardians');
+  await expect(row(p, 'Zayd Ali')).toContainText('Grade 5');
+  // The same username and password still work, and the student sees the new class.
+  await fillLogin(pages.zayd, accounts.zayd.username, accounts.zayd.password);
+  await expect(pages.zayd.getByRole('main').getByText('Grade 5').first()).toBeVisible();
+});
+
 test('signing out ends the session, and the records are still there afterwards', async ({ browser }) => {
   const p = pages.admin;
   await p.getByRole('button', { name: 'Logout' }).click();
