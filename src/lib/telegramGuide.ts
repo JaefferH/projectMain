@@ -1,3 +1,4 @@
+import { translate } from './i18n';
 import type { Lang } from './i18n';
 
 export interface Invite {
@@ -26,7 +27,7 @@ const WORDS: Record<Lang, Words> = {
   am: (i) => ({
     hello: `አሰላሙ አለይኩም ${i.for}፣`,
     why: i.student ? `ስለ ${i.student} መልእክት እንዲደርስዎ እባክዎ ቴሌግራምዎን ከትምህርት ቤቱ ጋር ያገናኙ።` : 'የትምህርት ቤቱ መልእክት እንዲደርስዎ እባክዎ ቴሌግራምዎን ያገናኙ።',
-    steps: [`ይህን ሊንክ ይክፈቱ፦\n${i.url}`, 'ከታች ያለውን START የሚለውን ይጫኑ።', '"Successfully linked" የሚል መልስ ሲመጣ ጨርሰዋል።'],
+    steps: [`ይህን ሊንክ ይክፈቱ፦\n${i.url}`, 'ከታች ያለውን START የሚለውን ይጫኑ።', '"በተሳካ ሁኔታ ተገናኝተዋል" የሚል መልስ ሲመጣ ጨርሰዋል።'],
     help: `ሊንኩ ካልሰራ በቴሌግራም @${i.bot} ን ከፍተው ይህን ይላኩ፦\n/link ${i.code}`,
     note: `ይህ ሊንክ ለእርስዎ ብቻ ነው። በ${i.validDays} ቀን ውስጥ አንድ ጊዜ ብቻ ይሰራል። ጊዜው ካለፈ ከትምህርት ቤቱ ቢሮ አዲስ ይጠይቁ።`,
   }),
@@ -39,8 +40,19 @@ const WORDS: Record<Lang, Words> = {
   }),
 };
 
-/** A message the office can send to someone who is not there to scan the code. */
-export function telegramGuide(lang: Lang, invite: Invite, school: string) {
-  const { hello, why, steps, help, note } = WORDS[lang](invite);
-  return [hello, why, ...steps.map((s, n) => `${n + 1}. ${s}`), help, note, school].join('\n\n');
-}
+/** The first one is what the office gets unless it chooses another. */
+export const GUIDES: { label: string; langs: Lang[] }[] = [
+  { label: 'Amharic and English', langs: ['am', 'en'] },
+  { label: 'Amharic', langs: ['am'] },
+  { label: 'English', langs: ['en'] },
+  { label: 'Arabic', langs: ['ar'] },
+];
+
+/** A message the office can send to someone who is not there to scan the code, once in each language. */
+export const telegramGuide = (langs: Lang[], invite: Invite) =>
+  langs
+    .map((lang) => {
+      const { hello, why, steps, help, note } = WORDS[lang](invite);
+      return [hello, why, ...steps.map((s, n) => `${n + 1}. ${s}`), help, note, translate('school.name', lang)].join('\n\n');
+    })
+    .join('\n\n――――――――\n\n');

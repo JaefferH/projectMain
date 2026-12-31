@@ -21,9 +21,9 @@ const PROBLEMS = {
 };
 
 const TEMPLATES = [
-  ['Attendance', 'As-salamu alaykum [Parent Name], [Student Name] was marked absent today. Please contact the school office.'],
-  ['Classes cancelled', 'URGENT: classes are cancelled tomorrow. We will resume the normal schedule on the next school day.'],
-  ['Fee reminder', 'As-salamu alaykum [Parent Name], please be reminded that tuition fees for [Student Name] are now due.'],
+  ['Attendance', 'አሰላሙ አለይኩም [Parent Name]፣ [Student Name] ዛሬ ከትምህርት ቀርቷል/ቀርታለች። እባክዎ የትምህርት ቤቱን ቢሮ ያነጋግሩ።\n\nAs-salamu alaykum [Parent Name], [Student Name] was marked absent today. Please contact the school office.'],
+  ['Classes cancelled', 'አስቸኳይ፦ ነገ ትምህርት የለም። በሚቀጥለው የትምህርት ቀን እንደተለመደው ይቀጥላል።\n\nURGENT: classes are cancelled tomorrow. We will resume the normal schedule on the next school day.'],
+  ['Fee reminder', 'አሰላሙ አለይኩም [Parent Name]፣ የ[Student Name] የትምህርት ክፍያ መክፈያ ጊዜ መድረሱን እናሳውቃለን።\n\nAs-salamu alaykum [Parent Name], please be reminded that tuition fees for [Student Name] are now due.'],
 ];
 
 export default function TelegramHub() {

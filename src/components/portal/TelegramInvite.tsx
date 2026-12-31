@@ -4,18 +4,15 @@ import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 import { SelectField, TextareaField } from '@/components/SlideModal';
 import { api } from '@/lib/api';
-import { languages, translate, useI18n } from '@/lib/i18n';
-import type { Lang } from '@/lib/i18n';
-import { telegramGuide } from '@/lib/telegramGuide';
+import { GUIDES, telegramGuide } from '@/lib/telegramGuide';
 import type { Invite } from '@/lib/telegramGuide';
 import { Btn, ErrorNote, Loading } from './ui';
 
 /** Steps and the personal link in one message, for someone who is not at the office. The wording can be changed before copying. */
 function GuideMessage({ invite }: { invite: Invite }) {
-  const { lang: screenLang } = useI18n();
-  const [lang, setLang] = useState<Lang>(screenLang);
-  const write = (l: Lang) => telegramGuide(l, invite, translate('school.name', l));
-  const [message, setMessage] = useState(() => write(screenLang));
+  const [choice, setChoice] = useState(0);
+  const { langs } = GUIDES[choice];
+  const [message, setMessage] = useState(() => telegramGuide(langs, invite));
   const [copied, setCopied] = useState(false);
   const change = (text: string) => {
     setMessage(text);
@@ -25,10 +22,10 @@ function GuideMessage({ invite }: { invite: Invite }) {
   return (
     <div className="pt-4 border-t border-white/10 space-y-3">
       <p><strong className="text-white">Not at the office?</strong> Copy this message and send it to {invite.for} by SMS, WhatsApp or Telegram. Their link is already in it.</p>
-      <SelectField label="Message language" value={lang} onChange={(e) => { const l = e.target.value as Lang; setLang(l); change(write(l)); }}>
-        {languages.map((l) => <option key={l.code} value={l.code}>{l.code === 'en' ? 'English' : l.label}</option>)}
+      <SelectField label="Message language" value={choice} onChange={(e) => { const n = Number(e.target.value); setChoice(n); change(telegramGuide(GUIDES[n].langs, invite)); }}>
+        {GUIDES.map((g, n) => <option key={g.label} value={n}>{g.label}</option>)}
       </SelectField>
-      <TextareaField label="Message to send" rows={9} dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} value={message} onChange={(e) => change(e.target.value)} />
+      <TextareaField label="Message to send" rows={9} dir={langs[0] === 'ar' ? 'rtl' : 'ltr'} lang={langs[0]} value={message} onChange={(e) => change(e.target.value)} />
       <Btn kind="gold" icon={copied ? Check : Copy} onClick={copy} className="w-full">{copied ? 'Message copied' : 'Copy message'}</Btn>
     </div>
   );
