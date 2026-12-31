@@ -109,10 +109,13 @@ announcements.delete(
 
 type Recipient = { chatIds: string[]; parent: string; students: string[] };
 
-async function recipients(ctx: Ctx, target: "guardians" | "teachers" | "class", classId: string | null): Promise<Recipient[]> {
-  if (target === "teachers") {
+const TARGETS = ["guardians", "teachers", "class", "student", "teacher"] as const;
+
+/** `targetId` is the class, student or teacher when the target is a single one. */
+async function recipients(ctx: Ctx, target: (typeof TARGETS)[number], targetId: string | null): Promise<Recipient[]> {
+  if (target === "teachers" || target === "teacher") {
     const rows = await prisma.userProfile.findMany({
-      where: { branchId: ctx.branchId, isActive: true, user: { role: { some: { role: { name: "TEACHER" } } } } },
+      where: { ...(target === "teacher" && { id: targetId ?? "" }), branchId: ctx.branchId, isActive: true, user: { role: { some: { role: { name: "TEACHER" } } } } },
       include: { user: { include: { telegramLinks: { where: { isActive: true } } } } },
     });
     return rows.map((t) => ({
@@ -121,11 +124,12 @@ async function recipients(ctx: Ctx, target: "guardians" | "teachers" | "class", 
       students: [],
     }));
   }
-  const term = await currentTerm(prisma, ctx.branchId);
-  const student: Prisma.UserProfileWhereInput = {
-    isActive: true,
-    studentEnrollments: { some: { academicTermId: term?.id ?? "", isActive: true, ...(target === "class" && { classroomId: classId ?? "" }) } },
-  };
+  const term = target === "student" ? null : await currentTerm(prisma, ctx.branchId);
+  // One student can be reached even without a class this term.
+  const student: Prisma.UserProfileWhereInput =
+    target === "student"
+      ? { id: targetId ?? "", isActive: true }
+      : { isActive: true, studentEnrollments: { some: { academicTermId: term?.id ?? "", isActive: true, ...(target === "class" && { classroomId: targetId ?? "" }) } } };
   const rows = await prisma.guardian.findMany({
     where: { branchId: ctx.branchId, students: { some: { student } } },
     include: { telegramLinks: { where: { isActive: true } }, students: { where: { student }, include: { student: { select: { fullName: true } } } } },
@@ -151,11 +155,15 @@ telegram.get(
 telegram.post(
   "/broadcast",
   route(["admin"], async (ctx, req) => {
-    const input = parse(z.object({ target: z.enum(["guardians", "teachers", "class"]), classId: optId, message: text(4000) }), req.body);
+    const input = parse(z.object({ target: z.enum(TARGETS), classId: optId, profileId: optId, message: text(4000) }), req.body);
     if (!env.telegramBotToken) throw new AppError("Telegram is not set up yet. Add TELEGRAM_BOT_TOKEN to the server settings.", 503);
     if (input.target === "class" && !input.classId) throw AppError.badRequest("Choose a class.");
-    const list = await recipients(ctx, input.target, input.classId);
+    const single = input.target === "student" || input.target === "teacher";
+    if (single && !input.profileId) throw AppError.badRequest(`Choose a ${input.target}.`);
+    const list = await recipients(ctx, input.target, single ? input.profileId : input.classId);
+    if (single && !list.length) throw AppError.notFound(input.target === "student" ? "This student was not found, or has no guardian yet. No message was sent." : "This teacher was not found. No message was sent.");
     const reachable = list.filter((r) => r.chatIds.length);
+    if (single && !reachable.length) throw AppError.conflict(`${list[0].parent} has not connected Telegram yet. No message was sent.`);
     if (!reachable.length) throw AppError.conflict("Nobody in this group has connected Telegram yet. No message was sent.");
     const jobs = reachable.flatMap((r) =>
       r.chatIds.map((chatId) => ({
