@@ -19,7 +19,7 @@ A comprehensive, multi-lingual Academic & Administrative Management Portal built
 ### 3. Administrator Portal (`/portal` -> Admin)
 * **Student Enrollments & Guardians**: Manage student records, tuition fee status, and parent contact information.
 * **Faculty & Employee Profiles**: Manage teacher details, base salary, national IDs, and assigned classes.
-* **Academic Setup**: Academic years, terms, classes and sections.
+* **Academic Setup**: Academic years, terms, classes and sections. In a new year, *Move classes up* moves every class to the next grade in one step.
 * **Attendance, Grades & Announcements**: For every course, and for chosen audiences.
 * **Teacher Attendance Audit**: Log and track daily teacher attendance with database persistence.
 * **Institute Finance & Ledger**: Audit income/expenses, generate financial statements, and track tuition payments.

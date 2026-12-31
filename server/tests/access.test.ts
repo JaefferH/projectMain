@@ -99,7 +99,7 @@ const adminOnly: [string, string, object?][] = [
   ["POST", "/portal/payments", {}], ["POST", "/portal/ledger", {}], ["POST", "/portal/announcements", {}], ["POST", "/portal/telegram/broadcast", {}],
   ["PUT", "/portal/staff-attendance", {}], ["PUT", "/portal/students/x", {}], ["DELETE", "/portal/students/x"], ["DELETE", "/portal/teachers/x"],
   ["DELETE", "/portal/admins/x"], ["DELETE", "/portal/courses/x"], ["DELETE", "/portal/classes/x"], ["DELETE", "/portal/payments/x"],
-  ["POST", "/portal/accounts/x/reset-password"], ["POST", "/portal/terms/x/close", {}], ["GET", "/portal/terms/x/archive"], ["GET", "/portal/terms/x/archive/comments"], ["POST", "/portal/teachers/x/salaries", {}],
+  ["POST", "/portal/accounts/x/reset-password"], ["POST", "/portal/terms/x/close", {}], ["GET", "/portal/terms/x/archive"], ["GET", "/portal/terms/x/archive/comments"], ["POST", "/portal/classes/move-up", {}], ["POST", "/portal/teachers/x/salaries", {}],
   ["GET", "/users"], ["GET", "/enrollments"], ["GET", "/payments"], ["GET", "/salary-payments"], ["GET", "/dashboard"],
 ];
 test("teachers and students are refused every administrator endpoint by the server", async () => {

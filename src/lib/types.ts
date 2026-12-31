@@ -54,6 +54,8 @@ export interface Student {
   className: string | null;
   grade: string | null;
   section: string | null;
+  /** The class they were in when the previous school year ended. */
+  lastYearClassName: string | null;
   leadTeacherId: string | null;
   leadTeacherName: string | null;
   guardian: Guardian | null;
