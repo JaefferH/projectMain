@@ -174,7 +174,9 @@ telegram.post(
   }),
 );
 
-/** One-time code a guardian or teacher sends to the bot to connect their Telegram. */
+const LINK_DAYS = 7;
+
+/** One-time link (or code) that connects the Telegram of a teacher, or of a student's guardian. */
 telegram.post(
   "/link-codes",
   route(["admin"], async (ctx, req) => {
@@ -187,8 +189,10 @@ telegram.post(
     if (!profile) throw AppError.notFound("Record not found.");
     const guardian = profile.studentGuardians[0]?.guardian;
     if (profile.registrationNumber && !guardian) throw AppError.conflict("Add a guardian for this student first.");
-    const { code } = await TelegramLinkUtils.generateLinkCode(guardian ? { guardianId: guardian.id } : { userId: profile.userId });
-    return { code, for: guardian?.fullName ?? profile.fullName, validHours: 24 };
+    const username = await telegramService.username();
+    if (!username) throw new AppError("The Telegram bot is not answering. Open the Telegram Messages page to see why.", 503);
+    const { code } = await TelegramLinkUtils.generateLinkCode(guardian ? { guardianId: guardian.id } : { userId: profile.userId }, LINK_DAYS * 24 * 60);
+    return { code, url: `https://t.me/${username}?start=link_${code}`, for: guardian?.fullName ?? profile.fullName, validDays: LINK_DAYS };
   }, 201),
 );
 

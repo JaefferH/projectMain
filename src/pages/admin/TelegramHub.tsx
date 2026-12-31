@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Key, MessageSquare, Send, Users } from 'lucide-react';
 import { SelectField, TextareaField } from '@/components/SlideModal';
 import { Btn, Confirm, ErrorNote, Loading, PageHeader, Panel, Stats, useAction } from '@/components/portal/ui';
+import TelegramInvite from '@/components/portal/TelegramInvite';
 import { api } from '@/lib/api';
 import { useDataStore } from '@/store/useDataStore';
 
@@ -28,7 +29,6 @@ const TEMPLATES = [
 export default function TelegramHub() {
   const { classes, students, teachers } = useDataStore();
   const send = useAction();
-  const link = useAction();
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState('');
   const [target, setTarget] = useState('guardians');
@@ -37,7 +37,7 @@ export default function TelegramHub() {
   const [confirming, setConfirming] = useState(false);
   const [result, setResult] = useState('');
   const [person, setPerson] = useState('');
-  const [code, setCode] = useState<{ code: string; for: string } | null>(null);
+  const [inviting, setInviting] = useState(false);
 
   const read = useCallback(() => void api.get<Status>('/portal/telegram/status').then(setStatus, (e) => setError(e.message)), []);
   useEffect(read, [read]);
@@ -63,9 +63,9 @@ export default function TelegramHub() {
               <p className="text-sm text-emerald-50/85">
                 The bot works: <a className="text-[#d4af37] font-semibold hover:underline" href={`https://t.me/${status.bot.username}`} target="_blank" rel="noreferrer">@{status.bot.username}</a>
               </p>
-              {status.bot.webhook === 'missing' && <div className="mt-3"><ErrorNote>The bot can send, but it cannot receive codes yet. Do the setWebhook step in the go-live guide.</ErrorNote></div>}
+              {status.bot.webhook === 'missing' && <div className="mt-3"><ErrorNote>The bot can send, but it cannot connect people yet. Do the setWebhook step in the go-live guide.</ErrorNote></div>}
               {status.bot.webhook === 'failing' && <div className="mt-3"><ErrorNote>Telegram could not deliver recent messages to the school. Repeat the setWebhook step with the same secret as TELEGRAM_WEBHOOK_SECRET.</ErrorNote></div>}
-              {!status.linkCodes && <div className="mt-3"><ErrorNote>TELEGRAM_WEBHOOK_SECRET is missing in Vercel, so codes cannot be made yet.</ErrorNote></div>}
+              {!status.linkCodes && <div className="mt-3"><ErrorNote>TELEGRAM_WEBHOOK_SECRET is missing in Vercel, so links cannot be made yet.</ErrorNote></div>}
             </Panel>
           )}
           <Stats
@@ -96,15 +96,13 @@ export default function TelegramHub() {
             </Panel>
             <Panel title="Connect someone" icon={Key}>
               <div className="space-y-4 text-sm text-emerald-50/85">
-                <p>Make a one-time code. The person sends it to the school's bot and is connected.</p>
-                <SelectField label="Person" value={person} onChange={(e) => { setPerson(e.target.value); setCode(null); }}>
+                <p>New teachers and students get their link when you register them. Make another one here.</p>
+                <SelectField label="Person" value={person} onChange={(e) => { setPerson(e.target.value); setInviting(false); }}>
                   <option value="">Choose</option>
                   <optgroup label="Guardian of">{students.map((s) => <option key={s.id} value={s.id}>{s.fullName}{s.guardian?.telegramLinked ? ' (connected)' : ''}</option>)}</optgroup>
                   <optgroup label="Teacher">{teachers.map((t) => <option key={t.id} value={t.id}>{t.fullName}{t.telegramLinked ? ' (connected)' : ''}</option>)}</optgroup>
                 </SelectField>
-                <ErrorNote>{link.error}</ErrorNote>
-                <Btn icon={Key} busy={link.busy} disabled={!person || !status.linkCodes} onClick={async () => { const made = await link.run(() => api.post<{ code: string; for: string }>('/portal/telegram/link-codes', { profileId: person }), undefined, false); if (made) setCode(made); }}>Make code</Btn>
-                {code && <p>{code.for} sends this to the bot within 24 hours: <strong className="block mt-1 font-mono text-[#d4af37] select-all">/link {code.code}</strong></p>}
+                {inviting ? <TelegramInvite profileId={person} /> : <Btn icon={Key} disabled={!person || !status.linkCodes} onClick={() => setInviting(true)}>Make link</Btn>}
               </div>
             </Panel>
           </div>

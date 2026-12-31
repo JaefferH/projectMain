@@ -6,6 +6,20 @@ export type BotCheck =
   | { state: "working"; username: string; webhook: "connected" | "missing" | "failing" };
 
 class TelegramService {
+  private known?: { token: string; username: string };
+
+  /** The bot's name, for t.me links. Remembered, so registering many people doesn't ask Telegram each time. */
+  async username(): Promise<string | null> {
+    const token = env.telegramBotToken;
+    if (!token) return null;
+    if (this.known?.token !== token) {
+      const bot = await this.check();
+      if (bot.state !== "working") return null;
+      this.known = { token, username: bot.username };
+    }
+    return this.known.username;
+  }
+
   /** Asks Telegram whether the saved token works. The answer never contains the token. */
   async check(): Promise<BotCheck> {
     if (!env.telegramBotToken) return { state: "missing" };

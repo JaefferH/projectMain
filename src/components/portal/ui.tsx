@@ -243,7 +243,7 @@ export function Confirm({ open, title, children, action, danger = true, onConfir
 }
 
 /** The only time a temporary password is visible. The server keeps just its hash. */
-export function CredentialsDialog({ who, credentials, onClose }: { who: string; credentials: Credentials | null; onClose: () => void }) {
+export function CredentialsDialog({ who, credentials, onClose, children }: { who: string; credentials: Credentials | null; onClose: () => void; children?: React.ReactNode }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     await navigator.clipboard.writeText(`Username: ${credentials?.username}\nTemporary password: ${credentials?.password}`).then(() => setCopied(true), () => toast.error('Copying is blocked by this browser. Write it down instead.'));
@@ -258,6 +258,7 @@ export function CredentialsDialog({ who, credentials, onClose }: { who: string; 
         </dl>
         <Btn kind="gold" icon={copied ? Check : Copy} onClick={copy} className="w-full">{copied ? 'Copied' : 'Copy both'}</Btn>
         <p className="flex gap-2 text-xs text-white/60"><KeyRound size={14} className="shrink-0" /> If it gets lost, use “Reset password” on their record to make a new one.</p>
+        {children && <section className="pt-5 border-t border-white/10 space-y-4"><h3 className="text-[#d4af37] font-semibold">Connect Telegram</h3>{children}</section>}
       </div>
     </SlideModal>
   );

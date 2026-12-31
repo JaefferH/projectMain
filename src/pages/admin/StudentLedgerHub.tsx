@@ -4,6 +4,7 @@ import SlideModal, { FormField, SelectField, SubmitBtn } from '@/components/Slid
 import StudentDossier from '@/components/StudentDossier';
 import PaymentDialog from '@/components/portal/PaymentDialog';
 import { Avatar, Badge, Btn, Confirm, CredentialsDialog, Empty, ErrorNote, Filter, IconBtn, PageHeader, SearchBox, Stats, Table, useAction, usePages } from '@/components/portal/ui';
+import TelegramInvite from '@/components/portal/TelegramInvite';
 import { api } from '@/lib/api';
 import { exportWorkbook } from '@/lib/exportWorkbook';
 import { birr, matches, today } from '@/lib/format';
@@ -55,7 +56,7 @@ export default function StudentLedgerHub() {
   const [paying, setPaying] = useState<Student | null>(null);
   const [removing, setRemoving] = useState<Student | null>(null);
   const [resetting, setResetting] = useState<Student | null>(null);
-  const [issued, setIssued] = useState<{ who: string; credentials: Credentials } | null>(null);
+  const [issued, setIssued] = useState<{ who: string; credentials: Credentials; telegram?: { id: string; linked: boolean } } | null>(null);
 
   const list = (archived ?? students)
     .filter((s) => matches(search, s.fullName, s.registrationNumber, s.fathersName, s.phone, s.guardian?.name, s.guardian?.phone))
@@ -88,7 +89,7 @@ export default function StudentLedgerHub() {
       const made = await run(() => api.post<{ student: Student; credentials: Credentials }>('/portal/students', toBody(form)), (r) => `${r.student.fullName} registered as ${r.student.registrationNumber}`);
       if (!made) return;
       setEditing(null);
-      setIssued({ who: made.student.fullName, credentials: made.credentials });
+      setIssued({ who: made.student.fullName, credentials: made.credentials, telegram: { id: made.student.id, linked: Boolean(made.student.guardian?.telegramLinked) } });
     } else if (editing) {
       if (await run(() => api.put(`/portal/students/${editing.id}`, toBody(form)), 'Student record updated')) setEditing(null);
     }
@@ -221,7 +222,7 @@ export default function StudentLedgerHub() {
           <FormField label="Guardian name" maxLength={120} hint="Left empty, the father's name is used." {...field('guardianName')} />
           <FormField label="Relationship" maxLength={60} {...field('relationship')} />
           <FormField label="Guardian phone" type="tel" maxLength={40} {...field('guardianPhone')} />
-          <FormField label="Guardian Telegram chat ID" inputMode="numeric" hint="Optional. A link code from the Telegram page is easier." {...field('telegramChatId')} />
+          <FormField label="Guardian Telegram chat ID" inputMode="numeric" hint="Optional. Leave it empty: a Telegram link is made when you register someone." {...field('telegramChatId')} />
           <ErrorNote>{error}</ErrorNote>
           <SubmitBtn label={editing === 'new' ? 'Register student' : 'Save changes'} busy={busy} />
         </form>
@@ -229,7 +230,9 @@ export default function StudentLedgerHub() {
 
       <StudentDossier studentId={viewing} onClose={() => setViewing(null)} />
       <PaymentDialog student={paying} onClose={() => setPaying(null)} />
-      <CredentialsDialog who={issued?.who ?? ''} credentials={issued?.credentials ?? null} onClose={() => setIssued(null)} />
+      <CredentialsDialog who={issued?.who ?? ''} credentials={issued?.credentials ?? null} onClose={() => setIssued(null)}>
+        {issued?.telegram && (issued.telegram.linked ? <p>The guardian's Telegram is already connected.</p> : <TelegramInvite profileId={issued.telegram.id} />)}
+      </CredentialsDialog>
 
       <Confirm open={Boolean(removing)} title="Archive student" action="Archive student" onClose={() => setRemoving(null)} onConfirm={() => api.delete(`/portal/students/${removing!.id}`)}>
         <strong className="text-white">{removing?.fullName}</strong> will leave their class and can no longer sign in. Grades, attendance and receipts are kept, and you can restore the student at any time.

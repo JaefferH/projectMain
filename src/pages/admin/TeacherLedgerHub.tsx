@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Archive, ArchiveRestore, Banknote, BookOpen, Briefcase, Download, Edit2, KeyRound, Plus, Printer, Undo2, UserX, Wallet } from 'lucide-react';
 import SlideModal, { FormField, SelectField, SubmitBtn } from '@/components/SlideModal';
 import { Avatar, Badge, Btn, Confirm, CredentialsDialog, Empty, ErrorNote, Filter, IconBtn, PageHeader, SearchBox, Stats, Table, useAction, usePages } from '@/components/portal/ui';
+import TelegramInvite from '@/components/portal/TelegramInvite';
 import { api } from '@/lib/api';
 import { exportWorkbook } from '@/lib/exportWorkbook';
 import { METHODS, MONTHS, birr, matches, periodName, today } from '@/lib/format';
@@ -82,7 +83,7 @@ export default function TeacherLedgerHub() {
   const [payingId, setPayingId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Teacher | null>(null);
   const [resetting, setResetting] = useState<Teacher | null>(null);
-  const [issued, setIssued] = useState<{ who: string; credentials: Credentials } | null>(null);
+  const [issued, setIssued] = useState<{ who: string; credentials: Credentials; telegram?: { id: string; linked: boolean } } | null>(null);
 
   const coursesOf = (id: string) => courses.filter((c) => c.teacherId === id);
   const list = (archived ?? teachers)
@@ -104,7 +105,7 @@ export default function TeacherLedgerHub() {
       const made = await run(() => api.post<{ teacher: Teacher; credentials: Credentials }>('/portal/teachers', body), (r) => `${r.teacher.fullName} added`);
       if (!made) return;
       setEditing(null);
-      setIssued({ who: made.teacher.fullName, credentials: made.credentials });
+      setIssued({ who: made.teacher.fullName, credentials: made.credentials, telegram: { id: made.teacher.id, linked: Boolean(made.teacher.telegramLinked) } });
     } else if (editing && (await run(() => api.put(`/portal/teachers/${editing.id}`, body), 'Teacher record updated'))) setEditing(null);
   };
 
@@ -193,14 +194,16 @@ export default function TeacherLedgerHub() {
           <FormField label="Address" maxLength={300} {...field('address')} />
           <FormField label="Base salary a month (ETB)" type="number" min="0" step="0.01" required {...field('baseSalary')} />
           <FormField label="Username" autoCapitalize="none" maxLength={40} hint={editing === 'new' ? 'Leave empty to use the employee number.' : undefined} {...field('username')} />
-          <FormField label="Telegram chat ID" inputMode="numeric" hint="Optional. A link code from the Telegram page is easier." {...field('telegramChatId')} />
+          <FormField label="Telegram chat ID" inputMode="numeric" hint="Optional. Leave it empty: a Telegram link is made when you register someone." {...field('telegramChatId')} />
           <ErrorNote>{error}</ErrorNote>
           <SubmitBtn label={editing === 'new' ? 'Add teacher' : 'Save changes'} busy={busy} />
         </form>
       </SlideModal>
 
       <SalaryDialog teacher={teachers.find((t) => t.id === payingId) ?? null} onClose={() => setPayingId(null)} />
-      <CredentialsDialog who={issued?.who ?? ''} credentials={issued?.credentials ?? null} onClose={() => setIssued(null)} />
+      <CredentialsDialog who={issued?.who ?? ''} credentials={issued?.credentials ?? null} onClose={() => setIssued(null)}>
+        {issued?.telegram && (issued.telegram.linked ? <p>Their Telegram is already connected.</p> : <TelegramInvite profileId={issued.telegram.id} />)}
+      </CredentialsDialog>
       <Confirm open={Boolean(removing)} title="Archive teacher" action="Archive teacher" onClose={() => setRemoving(null)} onConfirm={() => api.delete(`/portal/teachers/${removing!.id}`)}>
         <strong className="text-white">{removing?.fullName}</strong> can no longer sign in. Their {coursesOf(removing?.id ?? '').length} course(s) and personal students this term become unassigned, so choose a new teacher for them. Grades, attendance and salary history are kept.
       </Confirm>

@@ -25,7 +25,7 @@ If the only administrator loses their password, run this in `server/` with `DATA
      -d "url=https://YOUR-ADDRESS/api/telegram/webhook" -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
    ```
 4. Open the portal's Telegram page. It checks the token with Telegram and says whether the bot works.
-5. On the same page, make a code for each guardian or teacher. They send it to the bot, and are connected.
+5. Registering a teacher or student shows a Telegram link and QR code under the sign-in details. The teacher, or the student's guardian, opens it and presses Start. It works once, for 7 days; make a new one on the Telegram page.
 
 ## Backups
 
