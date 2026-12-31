@@ -330,6 +330,9 @@ export const languages: { code: Lang; label: string }[] = [
   { code: "ar", label: "العربية" },
 ];
 
+/** One text in a chosen language, whatever language the screen itself is in. */
+export const translate = (key: string, lang: Lang) => dict[key]?.[lang] ?? key;
+
 type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: string) => string; dir: "ltr" | "rtl" };
 
 const LanguageContext = createContext<Ctx | null>(null);
