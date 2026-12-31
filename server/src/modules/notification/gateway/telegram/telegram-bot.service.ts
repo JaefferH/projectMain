@@ -3,6 +3,16 @@ import { prisma } from "../../../../config/prisma";
 import { telegramService } from "../../../../shared/services/telegram.service";
 import { TelegramLinkUtils } from "../../../../shared/utils/telegram-link.utils";
 
+const DAYS: Record<string, string> = {
+  MONDAY: 'ሰኞ / Monday',
+  TUESDAY: 'ማክሰኞ / Tuesday',
+  WEDNESDAY: 'ረቡዕ / Wednesday',
+  THURSDAY: 'ሐሙስ / Thursday',
+  FRIDAY: 'ዓርብ / Friday',
+};
+const SALARY_STATUS: Record<string, string> = { PAID: 'ተከፍሏል / Paid', PENDING: 'በመጠባበቅ ላይ / Pending', CANCELLED: 'ተሰርዟል / Cancelled' };
+
+/** Every answer is in Amharic first, then English. */
 class TelegramBotService {
   /**
    * Process incoming updates from Telegram
@@ -80,22 +90,22 @@ class TelegramBotService {
       // Teacher/Staff commands
       case '/myclass':
         if (this.isTeacher(userRoles)) await this.handleMyClassCommand(chatId, profile!);
-        else await telegramService.sendMessage(chatId, '❌ This command is for teachers only.');
+        else await telegramService.sendMessage(chatId, '❌ ይህ ትዕዛዝ ለመምህራን ብቻ ነው።\nThis command is for teachers only.');
         break;
       case '/salary':
         if (this.isStaff(userRoles)) await this.handleSalaryCommand(chatId, profile!);
-        else await telegramService.sendMessage(chatId, '❌ This command is for staff only.');
+        else await telegramService.sendMessage(chatId, '❌ ይህ ትዕዛዝ ለሠራተኞች ብቻ ነው።\nThis command is for staff only.');
         break;
 
       // Admin commands
       case '/overview':
         if (this.isAdmin(userRoles)) await this.handleOverviewCommand(chatId);
-        else await telegramService.sendMessage(chatId, '❌ This command is for admins only.');
+        else await telegramService.sendMessage(chatId, '❌ ይህ ትዕዛዝ ለአስተዳዳሪዎች ብቻ ነው።\nThis command is for admins only.');
         break;
 
       default:
         await telegramService.sendMessage(chatId,
-          '❓ Unknown command. Type /help to see available commands.'
+          '❓ ይህ ትዕዛዝ አይታወቅም። ትዕዛዞችን ለማየት /help ይላኩ።\nUnknown command. Type /help to see available commands.'
         );
     }
   }
@@ -157,15 +167,15 @@ private async handleMenuCommand(chatId: string) {
     const profile = await this.getLinkedProfileLegacy(chatId);
     if (profile) {
       await telegramService.sendMessage(chatId, 
-        '📋 Use /help to see available commands for your profile.'
+        '📋 ትዕዛዞችን ለማየት /help ይላኩ።\nUse /help to see available commands for your profile.'
       );
       return;
     }
-    await telegramService.sendMessage(chatId, '❌ No profiles linked. Use /start to get started.');
+    await telegramService.sendMessage(chatId, '❌ ገና አልተገናኙም። ለመጀመር /start ይላኩ።\nNo profiles linked. Use /start to get started.');
     return;
   }
 
-  let message = `📋 <b>Available Commands</b>\n\n`;
+  let message = `📋 <b>ትዕዛዞች / Available Commands</b>\n\n`;
   let hasCommands = false;
 
   const hasStudent = links.some(l => l.linkType === "STUDENT");
@@ -173,42 +183,42 @@ private async handleMenuCommand(chatId: string) {
   const hasStaff = links.some(l => l.linkType === "STAFF");
 
   if (hasStudent) {
-    message += `📚 <b>Student:</b>\n`;
-    message += `/grades - View grades\n`;
-    message += `/fees - Fee status\n`;
-    message += `/timetable - Schedule\n`;
-    message += `/attendance - Attendance\n`;
-    message += `/assignments - Subjects\n`;
+    message += `📚 <b>ተማሪ / Student:</b>\n`;
+    message += `/grades - ውጤት / View grades\n`;
+    message += `/fees - ክፍያ / Fee status\n`;
+    message += `/timetable - የትምህርት ሰዓት / Schedule\n`;
+    message += `/attendance - መገኘት / Attendance\n`;
+    message += `/assignments - ትምህርቶች / Subjects\n`;
     message += `\n`;
     hasCommands = true;
   }
 
   if (hasGuardian) {
-    message += `👨‍👩‍👧 <b>Guardian:</b>\n`;
-    message += `/children - Your children\n`;
-    message += `/child_grades - Their grades\n`;
-    message += `/child_fees - Their fees\n`;
-    message += `/child_attendance - Their attendance\n`;
+    message += `👨‍👩‍👧 <b>ወላጅ / Guardian:</b>\n`;
+    message += `/children - ልጆችዎ / Your children\n`;
+    message += `/child_grades - የልጆች ውጤት / Their grades\n`;
+    message += `/child_fees - የልጆች ክፍያ / Their fees\n`;
+    message += `/child_attendance - የልጆች መገኘት / Their attendance\n`;
     message += `\n`;
     hasCommands = true;
   }
 
   if (hasStaff) {
-    message += `👨‍🏫 <b>Staff:</b>\n`;
-    message += `/timetable - Schedule\n`;
-    message += `/myclass - Homeroom\n`;
-    message += `/salary - Salary\n`;
-    message += `/attendance - Attendance\n`;
+    message += `👨‍🏫 <b>ሠራተኛ / Staff:</b>\n`;
+    message += `/timetable - የትምህርት ሰዓት / Schedule\n`;
+    message += `/myclass - የእርስዎ ክፍል / Homeroom\n`;
+    message += `/salary - ደመወዝ / Salary\n`;
+    message += `/attendance - መገኘት / Attendance\n`;
     message += `\n`;
     hasCommands = true;
   }
 
   if (!hasCommands) {
-    message += 'Use /help to see all commands.\n';
+    message += 'ሁሉንም ትዕዛዞች ለማየት /help ይላኩ።\nUse /help to see all commands.\n';
   }
 
-  message += `/status - All profiles\n`;
-  message += `/help - Help\n`;
+  message += `/status - የተገናኙ መለያዎች / All profiles\n`;
+  message += `/help - እርዳታ / Help\n`;
 
   await telegramService.sendMessage(chatId, message);
 }
@@ -222,7 +232,7 @@ private async handleMenuCommand(chatId: string) {
 
     const profile = await this.getLinkedProfile(chatId);
     if (!profile) {
-      await telegramService.sendMessage(chatId, '❌ Account not linked. Use /link YOUR_CODE to connect.');
+      await telegramService.sendMessage(chatId, '❌ ገና አልተገናኙም። ለመገናኘት /link እና ኮድዎን ይላኩ።\nAccount not linked. Use /link YOUR_CODE to connect.');
       return;
     }
 
@@ -328,20 +338,20 @@ private async handleMenuCommand(chatId: string) {
 
   if (links.length > 0) {
     // User has linked profiles via new system
-    let message = `👋 Welcome back!\n\n<b>Your Linked Profiles:</b>\n\n`;
+    let message = `👋 እንኳን ደህና መጡ! / Welcome back!\n\n<b>የተገናኙ መለያዎች / Your Linked Profiles:</b>\n\n`;
     
     for (const link of links) {
       if (link.linkType === "STUDENT" && link.user?.profile) {
-        message += `📚 Student: ${link.user.profile.fullName}\n`;
+        message += `📚 ተማሪ / Student: ${link.user.profile.fullName}\n`;
       } else if (link.linkType === "STAFF" && link.user?.profile) {
-        message += `👨‍🏫 Staff: ${link.user.profile.fullName}\n`;
+        message += `👨‍🏫 ሠራተኛ / Staff: ${link.user.profile.fullName}\n`;
       } else if (link.linkType === "GUARDIAN" && link.guardian) {
         const studentNames = link.guardian.students?.map(s => s.student.fullName).join(', ') || 'No students';
-        message += `👨‍👩‍👧 Guardian: ${link.guardian.fullName} (Parent of: ${studentNames})\n`;
+        message += `👨‍👩‍👧 ወላጅ / Guardian: ${link.guardian.fullName} (የተማሪ ወላጅ / Parent of: ${studentNames})\n`;
       }
     }
     
-    message += `\nType /menu to see available commands.`;
+    message += `\nትዕዛዞችን ለማየት /menu ይላኩ።\nType /menu to see available commands.`;
     await telegramService.sendMessage(chatId, message);
     return;
   }
@@ -355,22 +365,25 @@ private async handleMenuCommand(chatId: string) {
   if (existingProfile?.user) {
     const roles = existingProfile.user.role?.map(r => r.role.name) || [];
     await telegramService.sendMessage(chatId,
-      `👋 Welcome back, <b>${existingProfile.fullName}</b>!\n\n` +
-      `You are linked as: <b>${roles.join(', ') || 'User'}</b>\n\n` +
-      `📋 Available commands:\n` +
-      `/status - Your profile\n` +
-      `/timetable - Your schedule\n` +
-      `/help - All commands`
+      `👋 እንኳን ደህና መጡ / Welcome back, <b>${existingProfile.fullName}</b>!\n\n` +
+      `የተገናኙት እንደ / You are linked as: <b>${roles.join(', ') || 'User'}</b>\n\n` +
+      `📋 ትዕዛዞች / Available commands:\n` +
+      `/status - መለያዎ / Your profile\n` +
+      `/timetable - የትምህርት ሰዓት / Your schedule\n` +
+      `/help - ሁሉም ትዕዛዞች / All commands`
     );
     return;
   }
 
   // No linked profiles - show welcome message
   await telegramService.sendMessage(chatId,
-    `👋 Welcome to <b>Imam Hassen SMS</b>!\n\n` +
+    `👋 እንኳን ወደ <b>Imam Hassen SMS</b> በደህና መጡ!\n` +
+    `ለመገናኘት የቴሌግራም ሊንክዎን ከትምህርት ቤቱ ቢሮ ይጠይቁና ይክፈቱት።\n` +
+    `ኮድ ከተሰጠዎት ይህን ይላኩ፦ <code>/link YOUR_CODE</code>\n\n` +
+    `Welcome to <b>Imam Hassen SMS</b>!\n` +
     `To connect, ask the school office for your Telegram link and open it.\n` +
     `If you were given a code, send: <code>/link YOUR_CODE</code>\n\n` +
-    `Type /help for more information.`
+    `/help - እርዳታ / Help`
   );
 }
 
@@ -381,9 +394,9 @@ private async handleMenuCommand(chatId: string) {
     const parts = text.split(' ');
     if (parts.length < 2) {
       await telegramService.sendMessage(chatId,
-        '❌ Please provide your link code.\n\n' +
-        'Example: <code>/link ABC123</code>\n\n' +
-        'The school office can give you a code.'
+        '❌ እባክዎ ኮድዎን ይጨምሩ። ኮዱን ከትምህርት ቤቱ ቢሮ ያገኛሉ።\n' +
+        'Please add your code. The school office can give you one.\n\n' +
+        'ምሳሌ / Example: <code>/link ABC123</code>'
       );
       return;
     }
@@ -400,8 +413,8 @@ private async handleMenuCommand(chatId: string) {
 
   if (!userId) {
     await telegramService.sendMessage(chatId,
-      '❌ This link or code has expired or was already used.\n\n' +
-      'Ask the school office for a new one.'
+      '❌ ይህ ሊንክ ወይም ኮድ ጊዜው አልፏል ወይም ጥቅም ላይ ውሏል። ከትምህርት ቤቱ ቢሮ አዲስ ይጠይቁ።\n\n' +
+      'This link or code has expired or was already used. Ask the school office for a new one.'
     );
     return;
   }
@@ -415,7 +428,7 @@ private async handleMenuCommand(chatId: string) {
   });
 
   if (!user) {
-    await telegramService.sendMessage(chatId, '❌ User not found.');
+    await telegramService.sendMessage(chatId, '❌ መለያው አልተገኘም።\nUser not found.');
     return;
   }
 
@@ -425,7 +438,7 @@ private async handleMenuCommand(chatId: string) {
   });
 
   if (existingLink) {
-    await telegramService.sendMessage(chatId, '✅ This account is already linked.');
+    await telegramService.sendMessage(chatId, '✅ ይህ መለያ ቀድሞ ተገናኝቷል።\nThis account is already linked.');
     return;
   }
 
@@ -461,9 +474,9 @@ private async handleMenuCommand(chatId: string) {
   const displayName = user.profile?.fullName || user.username;
 
   await telegramService.sendMessage(chatId,
-    `✅ Successfully linked as <b>${linkType}</b>!\n\n` +
-    `Welcome, <b>${displayName}</b>!\n\n` +
-    `Type /help to see available commands.`
+    `✅ በተሳካ ሁኔታ ተገናኝተዋል!\nSuccessfully linked as <b>${linkType}</b>!\n\n` +
+    `እንኳን ደህና መጡ / Welcome, <b>${displayName}</b>!\n\n` +
+    `ትዕዛዞችን ለማየት /help ይላኩ።\nType /help to see available commands.`
   );
 }
 
@@ -479,7 +492,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
   });
 
   if (!guardian) {
-    await telegramService.sendMessage(chatId, '❌ Guardian not found.');
+    await telegramService.sendMessage(chatId, '❌ ወላጅ/አሳዳጊ አልተገኘም።\nGuardian not found.');
     return;
   }
 
@@ -489,7 +502,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
   });
 
   if (existingLink) {
-    await telegramService.sendMessage(chatId, '✅ This guardian account is already linked.');
+    await telegramService.sendMessage(chatId, '✅ ይህ የወላጅ መለያ ቀድሞ ተገናኝቷል።\nThis guardian account is already linked.');
     return;
   }
 
@@ -507,11 +520,10 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
   const studentNames = guardian.students.map(s => s.student.fullName).join(', ');
 
   await telegramService.sendMessage(chatId,
-    `✅ Successfully linked as guardian!\n\n` +
-    `Welcome, <b>${guardian.fullName}</b>!\n` +
-    `Parent of: ${studentNames}\n\n` +
-    `Type /menu to see available commands.\n` +
-    `Type /help for all commands.`
+    `✅ በተሳካ ሁኔታ ተገናኝተዋል!\nSuccessfully linked as guardian!\n\n` +
+    `እንኳን ደህና መጡ / Welcome, <b>${guardian.fullName}</b>!\n` +
+    `የተማሪ ወላጅ / Parent of: ${studentNames}\n\n` +
+    `ትዕዛዞችን ለማየት /menu ይላኩ።\nType /menu to see available commands.`
   );
 }
 
@@ -540,32 +552,32 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
   });
 
   if (links.length > 0) {
-    let message = `👤 <b>Your Linked Profiles</b>\n\n`;
+    let message = `👤 <b>የተገናኙ መለያዎች / Your Linked Profiles</b>\n\n`;
     
     for (const link of links) {
       if (link.linkType === "STUDENT" && link.user?.profile) {
         const p = link.user.profile;
-        message += `📚 <b>Student:</b> ${p.fullName}\n`;
-        message += `   Reg No: ${p.registrationNumber || 'N/A'}\n`;
-        message += `   Phone: ${p.phone || 'N/A'}\n\n`;
+        message += `📚 <b>ተማሪ / Student:</b> ${p.fullName}\n`;
+        message += `   መለያ ቁ. / Reg No: ${p.registrationNumber || 'N/A'}\n`;
+        message += `   ስልክ / Phone: ${p.phone || 'N/A'}\n\n`;
       } else if (link.linkType === "STAFF" && link.user?.profile) {
         const p = link.user.profile;
         const roles = link.user.role?.map(r => r.role.name).join(', ') || 'Staff';
-        message += `👨‍🏫 <b>Staff:</b> ${p.fullName}\n`;
-        message += `   Role: ${roles}\n`;
-        message += `   Employee No: ${p.employeeNumber || 'N/A'}\n`;
-        message += `   Phone: ${p.phone || 'N/A'}\n\n`;
+        message += `👨‍🏫 <b>ሠራተኛ / Staff:</b> ${p.fullName}\n`;
+        message += `   ኃላፊነት / Role: ${roles}\n`;
+        message += `   የሠራተኛ ቁ. / Employee No: ${p.employeeNumber || 'N/A'}\n`;
+        message += `   ስልክ / Phone: ${p.phone || 'N/A'}\n\n`;
       } else if (link.linkType === "GUARDIAN" && link.guardian) {
         const g = link.guardian;
         const studentNames = g.students?.map(s => s.student.fullName).join(', ') || 'N/A';
-        message += `👨‍👩‍👧 <b>Guardian:</b> ${g.fullName}\n`;
-        message += `   Relationship: ${g.relationship}\n`;
-        message += `   Children: ${studentNames}\n`;
-        message += `   Phone: ${g.phone || 'N/A'}\n\n`;
+        message += `👨‍👩‍👧 <b>ወላጅ / Guardian:</b> ${g.fullName}\n`;
+        message += `   ዝምድና / Relationship: ${g.relationship}\n`;
+        message += `   ልጆች / Children: ${studentNames}\n`;
+        message += `   ስልክ / Phone: ${g.phone || 'N/A'}\n\n`;
       }
     }
     
-    message += `Type /menu for available commands.`;
+    message += `ትዕዛዞችን ለማየት /menu ይላኩ።\nType /menu for available commands.`;
     await telegramService.sendMessage(chatId, message);
     return;
   }
@@ -577,16 +589,16 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
   });
 
   if (!profile?.user) {
-    await telegramService.sendMessage(chatId, '❌ Account not linked. Use /link YOUR_CODE to connect.');
+    await telegramService.sendMessage(chatId, '❌ ገና አልተገናኙም። ለመገናኘት /link እና ኮድዎን ይላኩ።\nAccount not linked. Use /link YOUR_CODE to connect.');
     return;
   }
 
   const roles = profile.user.role?.map(r => r.role.name).join(', ') || 'User';
-  let message = `👤 <b>Your Profile</b>\n\n`;
-  message += `📛 Name: ${profile.fullName}\n`;
-  message += `👤 Username: ${profile.user.username}\n`;
-  message += `🔑 Role: ${roles}\n`;
-  message += `\n/help - All commands`;
+  let message = `👤 <b>መለያዎ / Your Profile</b>\n\n`;
+  message += `📛 ስም / Name: ${profile.fullName}\n`;
+  message += `👤 የተጠቃሚ ስም / Username: ${profile.user.username}\n`;
+  message += `🔑 ኃላፊነት / Role: ${roles}\n`;
+  message += `\n/help - ሁሉም ትዕዛዞች / All commands`;
   
   await telegramService.sendMessage(chatId, message);
 }
@@ -596,7 +608,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
    */
   private async handleTimetableCommand(chatId: string, profile: any, roles: string[]) {
     if (!profile) {
-      await telegramService.sendMessage(chatId, '❌ Account not linked.');
+      await telegramService.sendMessage(chatId, '❌ ገና አልተገናኙም።\nAccount not linked.');
       return;
     }
 
@@ -623,21 +635,21 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
       });
 
       if (assignments.length === 0) {
-        await telegramService.sendMessage(chatId, '📅 No teaching assignments found.');
+        await telegramService.sendMessage(chatId, '📅 የተመደበልዎ ትምህርት የለም።\nNo teaching assignments found.');
         return;
       }
 
-      let message = `📅 <b>Your Teaching Schedule</b>\n\n`;
+      let message = `📅 <b>የማስተማሪያ ሰዓትዎ / Your Teaching Schedule</b>\n\n`;
       const days = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
 
       assignments.forEach(a => {
         message += `📘 ${a.subject.name} (${a.classroom.name})\n`;
-        message += `   Term: ${a.academicTerm.name}\n`;
+        message += `   ተርም / Term: ${a.academicTerm.name}\n`;
 
         days.forEach(day => {
           const entries = a.timetableEntries.filter(e => e.dayOfWeek === day);
           if (entries.length > 0) {
-            message += `   ${day}: `;
+            message += `   ${DAYS[day]}: `;
             entries.forEach(e => {
               message += `${e.schedulePeriod.name}(${e.schedulePeriod.startTime}-${e.schedulePeriod.endTime}) `;
             });
@@ -659,7 +671,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
       });
 
       if (!enrollment) {
-        await telegramService.sendMessage(chatId, '📅 No active enrollment found.');
+        await telegramService.sendMessage(chatId, '📅 በዚህ ተርም ምዝገባ አልተገኘም።\nNo active enrollment found.');
         return;
       }
 
@@ -681,20 +693,20 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
       });
 
       if (entries.length === 0) {
-        await telegramService.sendMessage(chatId, '📅 No timetable entries found.');
+        await telegramService.sendMessage(chatId, '📅 የትምህርት ሰዓት ገና አልተዘጋጀም።\nNo timetable entries found.');
         return;
       }
 
-      let message = `📅 <b>Your Timetable</b>\n`;
-      message += `Class: ${enrollment.classroom.name}\n\n`;
+      let message = `📅 <b>የትምህርት ሰዓት / Your Timetable</b>\n`;
+      message += `ክፍል / Class: ${enrollment.classroom.name}\n\n`;
 
       const days = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
       days.forEach(day => {
         const dayEntries = entries.filter(e => e.dayOfWeek === day);
         if (dayEntries.length > 0) {
-          message += `<b>${day}</b>\n`;
+          message += `<b>${DAYS[day]}</b>\n`;
           dayEntries.forEach(e => {
-            message += `  ${e.schedulePeriod.name}: ${e.teacherAssignment.subject.name} (${e.teacherAssignment.teacher?.fullName ?? 'not assigned'})\n`;
+            message += `  ${e.schedulePeriod.name}: ${e.teacherAssignment.subject.name} (${e.teacherAssignment.teacher?.fullName ?? 'አልተመደበም / not assigned'})\n`;
           });
           message += '\n';
         }
@@ -709,7 +721,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
    */
   private async handleStudentGrades(chatId: string, profile: any) {
     if (!profile) {
-      await telegramService.sendMessage(chatId, '❌ Account not linked.');
+      await telegramService.sendMessage(chatId, '❌ ገና አልተገናኙም።\nAccount not linked.');
       return;
     }
 
@@ -722,7 +734,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
     });
 
     if (!enrollment) {
-      await telegramService.sendMessage(chatId, '📚 No active enrollment found.');
+      await telegramService.sendMessage(chatId, '📚 በዚህ ተርም ምዝገባ አልተገኘም።\nNo active enrollment found.');
       return;
     }
 
@@ -742,22 +754,22 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
       take: 8,
     });
 
-    let message = `📊 <b>Your Recent Grades</b>\n`;
-    message += `Term: ${enrollment.academicTerm.name}\n\n`;
+    let message = `📊 <b>የቅርብ ውጤቶች / Your Recent Grades</b>\n`;
+    message += `ተርም / Term: ${enrollment.academicTerm.name}\n\n`;
 
     if (results.length === 0) {
-      message += 'No grades published yet.';
+      message += 'ገና የወጣ ውጤት የለም።\nNo grades published yet.';
     } else {
       results.forEach(r => {
         const subject = r.assessment.teacherAssignment.subject.name;
         const percentage = r.percentage ? Number(r.percentage).toFixed(1) : 'N/A';
         const emoji = Number(percentage) >= 80 ? '🟢' : Number(percentage) >= 50 ? '🟡' : '🔴';
         message += `${emoji} ${r.assessment.title} (${subject})\n`;
-        message += `   Score: ${percentage}%\n\n`;
+        message += `   ውጤት / Score: ${percentage}%\n\n`;
       });
     }
 
-    message += `\nLogin to portal for full results.`;
+    message += `\nሙሉ ውጤቱን በፖርታሉ ይመልከቱ።\nLogin to portal for full results.`;
     await telegramService.sendMessage(chatId, message);
   }
 
@@ -766,7 +778,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
    */
   private async handleAttendanceCommand(chatId: string, profile: any, roles: string[]) {
     if (!profile) {
-      await telegramService.sendMessage(chatId, '❌ Account not linked.');
+      await telegramService.sendMessage(chatId, '❌ ገና አልተገናኙም።\nAccount not linked.');
       return;
     }
 
@@ -777,7 +789,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
       });
 
       if (!enrollment) {
-        await telegramService.sendMessage(chatId, '📚 No active enrollment found.');
+        await telegramService.sendMessage(chatId, '📚 በዚህ ተርም ምዝገባ አልተገኘም።\nNo active enrollment found.');
         return;
       }
 
@@ -795,12 +807,12 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
       const late = records.filter(r => r.status === 'LATE').length;
       const total = records.length;
 
-      let message = `📋 <b>Your Attendance</b>\n\n`;
-      message += `📊 Summary (last ${total} days):\n`;
-      message += `✅ Present: ${present}\n`;
-      message += `❌ Absent: ${absent}\n`;
-      message += `⏰ Late: ${late}\n`;
-      message += `📈 Attendance: ${total > 0 ? Math.round((present / total) * 100) : 0}%\n`;
+      let message = `📋 <b>መገኘት / Your Attendance</b>\n\n`;
+      message += `📊 ያለፉት ${total} ቀናት / Last ${total} days:\n`;
+      message += `✅ የተገኘ / Present: ${present}\n`;
+      message += `❌ የቀረ / Absent: ${absent}\n`;
+      message += `⏰ ያረፈደ / Late: ${late}\n`;
+      message += `📈 መገኘት / Attendance: ${total > 0 ? Math.round((present / total) * 100) : 0}%\n`;
 
       await telegramService.sendMessage(chatId, message);
     } else if (roles.includes('TEACHER')) {
@@ -816,12 +828,12 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
       const late = records.filter(r => r.status === 'LATE').length;
       const total = records.length;
 
-      let message = `📋 <b>Your Attendance</b>\n\n`;
-      message += `📊 Summary (last ${total} days):\n`;
-      message += `✅ Present: ${present}\n`;
-      message += `❌ Absent: ${absent}\n`;
-      message += `⏰ Late: ${late}\n`;
-      message += `📈 Attendance: ${total > 0 ? Math.round(((present + late) / total) * 100) : 0}%\n`;
+      let message = `📋 <b>መገኘት / Your Attendance</b>\n\n`;
+      message += `📊 ያለፉት ${total} ቀናት / Last ${total} days:\n`;
+      message += `✅ የተገኘ / Present: ${present}\n`;
+      message += `❌ የቀረ / Absent: ${absent}\n`;
+      message += `⏰ ያረፈደ / Late: ${late}\n`;
+      message += `📈 መገኘት / Attendance: ${total > 0 ? Math.round(((present + late) / total) * 100) : 0}%\n`;
 
       await telegramService.sendMessage(chatId, message);
     }
@@ -832,7 +844,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
    */
   private async handleFeesCommand(chatId: string, profile: any) {
     if (!profile) {
-      await telegramService.sendMessage(chatId, '❌ Account not linked.');
+      await telegramService.sendMessage(chatId, '❌ ገና አልተገናኙም።\nAccount not linked.');
       return;
     }
 
@@ -842,7 +854,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
     });
 
     if (!enrollment) {
-      await telegramService.sendMessage(chatId, '📚 No active enrollment found.');
+      await telegramService.sendMessage(chatId, '📚 በዚህ ተርም ምዝገባ አልተገኘም።\nNo active enrollment found.');
       return;
     }
 
@@ -858,10 +870,10 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
       orderBy: { dueDate: 'asc' },
     });
 
-    let message = `💰 <b>Your Fee Status</b>\n\n`;
+    let message = `💰 <b>የክፍያ ሁኔታ / Your Fee Status</b>\n\n`;
 
     if (invoices.length === 0) {
-      message += '✅ No pending fees! All paid up.';
+      message += '✅ ያልተከፈለ ክፍያ የለም።\nNo pending fees! All paid up.';
     } else {
       let totalOwed = 0;
       invoices.forEach(inv => {
@@ -869,16 +881,16 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
         const balance = Number(inv.totalAmount || inv.amount) - paid;
         totalOwed += balance;
         message += `📋 ${inv.feeStructure.feeCategory.name}\n`;
-        message += `   Amount: ${Number(inv.amount)} ETB\n`;
-        if (paid > 0) message += `   Paid: ${paid} ETB\n`;
-        if (balance > 0) message += `   ⚠️ Balance: ${balance} ETB\n`;
-        if (inv.dueDate) message += `   Due: ${new Date(inv.dueDate).toLocaleDateString()}\n`;
+        message += `   መጠን / Amount: ${Number(inv.amount)} ETB\n`;
+        if (paid > 0) message += `   የተከፈለ / Paid: ${paid} ETB\n`;
+        if (balance > 0) message += `   ⚠️ ቀሪ / Balance: ${balance} ETB\n`;
+        if (inv.dueDate) message += `   የመክፈያ ቀን / Due: ${new Date(inv.dueDate).toLocaleDateString()}\n`;
         message += '\n';
       });
-      message += `\n<b>Total Owed: ${totalOwed} ETB</b>`;
+      message += `\n<b>ጠቅላላ ቀሪ / Total Owed: ${totalOwed} ETB</b>`;
     }
 
-    message += `\n\nPay at the school office.`;
+    message += `\n\nክፍያውን በትምህርት ቤቱ ቢሮ ይክፈሉ።\nPay at the school office.`;
     await telegramService.sendMessage(chatId, message);
   }
 
@@ -887,7 +899,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
    */
   private async handleMyClassCommand(chatId: string, profile: any) {
     if (!profile) {
-      await telegramService.sendMessage(chatId, '❌ Account not linked.');
+      await telegramService.sendMessage(chatId, '❌ ገና አልተገናኙም።\nAccount not linked.');
       return;
     }
 
@@ -900,7 +912,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
     });
 
     if (!homeroom) {
-      await telegramService.sendMessage(chatId, '📚 You are not assigned as a homeroom teacher.');
+      await telegramService.sendMessage(chatId, '📚 የክፍል ኃላፊ መምህር ሆነው አልተመደቡም።\nYou are not assigned as a homeroom teacher.');
       return;
     }
 
@@ -910,11 +922,11 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
       orderBy: { student: { fullName: 'asc' } },
     });
 
-    let message = `🏫 <b>Your Homeroom Class</b>\n\n`;
-    message += `Class: ${homeroom.classroom.name}\n`;
-    message += `Term: ${homeroom.academicTerm.name}\n`;
-    message += `Students: ${students.length}\n\n`;
-    message += `<b>Student List:</b>\n`;
+    let message = `🏫 <b>የእርስዎ ክፍል / Your Homeroom Class</b>\n\n`;
+    message += `ክፍል / Class: ${homeroom.classroom.name}\n`;
+    message += `ተርም / Term: ${homeroom.academicTerm.name}\n`;
+    message += `ተማሪዎች / Students: ${students.length}\n\n`;
+    message += `<b>የተማሪዎች ዝርዝር / Student List:</b>\n`;
     students.forEach((s, i) => {
       message += `${i + 1}. ${s.student.fullName} (${s.student.registrationNumber})\n`;
     });
@@ -927,7 +939,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
    */
   private async handleSalaryCommand(chatId: string, profile: any) {
     if (!profile) {
-      await telegramService.sendMessage(chatId, '❌ Account not linked.');
+      await telegramService.sendMessage(chatId, '❌ ገና አልተገናኙም።\nAccount not linked.');
       return;
     }
 
@@ -938,17 +950,17 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
     });
 
     if (payments.length === 0) {
-      await telegramService.sendMessage(chatId, '💰 No salary records found.');
+      await telegramService.sendMessage(chatId, '💰 የደመወዝ መዝገብ የለም።\nNo salary records found.');
       return;
     }
 
-    let message = `💰 <b>Your Salary</b>\n\n`;
+    let message = `💰 <b>ደመወዝዎ / Your Salary</b>\n\n`;
     payments.forEach(p => {
       const statusEmoji = p.status === 'PAID' ? '✅' : p.status === 'PENDING' ? '⏳' : '❌';
       message += `${statusEmoji} ${p.paymentPeriod}\n`;
-      message += `   Net: ${Number(p.netSalary).toLocaleString()} ETB\n`;
-      message += `   Status: ${p.status}\n`;
-      if (p.paymentDate) message += `   Paid: ${new Date(p.paymentDate).toLocaleDateString()}\n`;
+      message += `   የተጣራ / Net: ${Number(p.netSalary).toLocaleString()} ETB\n`;
+      message += `   ሁኔታ / Status: ${SALARY_STATUS[p.status] ?? p.status}\n`;
+      if (p.paymentDate) message += `   የተከፈለ / Paid: ${new Date(p.paymentDate).toLocaleDateString()}\n`;
       message += '\n';
     });
 
@@ -960,7 +972,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
    */
   private async handleAssignmentsCommand(chatId: string, profile: any, roles: string[]) {
     if (!profile) {
-      await telegramService.sendMessage(chatId, '❌ Account not linked.');
+      await telegramService.sendMessage(chatId, '❌ ገና አልተገናኙም።\nAccount not linked.');
       return;
     }
 
@@ -976,15 +988,15 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
       });
 
       if (assignments.length === 0) {
-        await telegramService.sendMessage(chatId, '📚 No teaching assignments for current term.');
+        await telegramService.sendMessage(chatId, '📚 በዚህ ተርም የተመደበልዎ ትምህርት የለም።\nNo teaching assignments for current term.');
         return;
       }
 
-      let message = `📚 <b>Your Teaching Assignments</b>\n\n`;
+      let message = `📚 <b>የሚያስተምሩት / Your Teaching Assignments</b>\n\n`;
       assignments.forEach(a => {
         message += `📘 ${a.subject.name} (${a.subject.code})\n`;
-        message += `   Class: ${a.classroom.name}\n`;
-        message += `   Periods/week: ${a.weeklyPeriods || 'N/A'}\n\n`;
+        message += `   ክፍል / Class: ${a.classroom.name}\n`;
+        message += `   በሳምንት ክፍለ ጊዜ / Periods/week: ${a.weeklyPeriods || 'N/A'}\n\n`;
       });
 
       await telegramService.sendMessage(chatId, message);
@@ -996,7 +1008,7 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
       });
 
       if (!enrollment) {
-        await telegramService.sendMessage(chatId, '📚 No active enrollment found.');
+        await telegramService.sendMessage(chatId, '📚 በዚህ ተርም ምዝገባ አልተገኘም።\nNo active enrollment found.');
         return;
       }
 
@@ -1008,11 +1020,11 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
         },
       });
 
-      let message = `📚 <b>Your Subjects</b>\n\n`;
+      let message = `📚 <b>ትምህርቶች / Your Subjects</b>\n\n`;
       const uniqueSubjects = [...new Map(subjects.map(s => [s.subjectId, s])).values()];
       uniqueSubjects.forEach(s => {
         message += `📘 ${s.subject.name} (${s.subject.code})\n`;
-        message += `   Teacher: ${s.teacher?.fullName ?? 'not assigned'}\n\n`;
+        message += `   መምህር / Teacher: ${s.teacher?.fullName ?? 'አልተመደበም / not assigned'}\n\n`;
       });
 
       await telegramService.sendMessage(chatId, message);
@@ -1024,18 +1036,18 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
    */
   private async handleReportCardCommand(chatId: string, profile: any, roles: string[]) {
     if (!profile) {
-      await telegramService.sendMessage(chatId, '❌ Account not linked.');
+      await telegramService.sendMessage(chatId, '❌ ገና አልተገናኙም።\nAccount not linked.');
       return;
     }
 
     if (!roles.includes('STUDENT')) {
-      await telegramService.sendMessage(chatId, '❌ This command is for students only.');
+      await telegramService.sendMessage(chatId, '❌ ይህ ትዕዛዝ ለተማሪዎች ብቻ ነው።\nThis command is for students only.');
       return;
     }
 
     await telegramService.sendMessage(chatId,
-      '📊 Report cards are available on the student portal.\n\n' +
-      'Login to your account to view your full report card with all subjects and grades.'
+      '📊 የውጤት ካርድዎን በተማሪ ፖርታል ገብተው ይመልከቱ።\n\n' +
+      'Report cards are available on the student portal. Login to your account to view your full report card.'
     );
   }
 
@@ -1051,11 +1063,11 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
       _count: true,
     });
 
-    let message = `📊 <b>System Overview</b>\n\n`;
-    message += `👨‍🎓 Active Students: ${studentCount}\n`;
-    message += `👨‍🏫 Active Teachers: ${teacherCount.length}\n`;
-    message += `💰 Pending Fees: ${Number(pendingFees._sum.totalAmount || 0).toLocaleString()} ETB\n`;
-    message += `📋 Pending Invoices: ${pendingFees._count}\n`;
+    let message = `📊 <b>አጠቃላይ ሁኔታ / System Overview</b>\n\n`;
+    message += `👨‍🎓 ተማሪዎች / Active Students: ${studentCount}\n`;
+    message += `👨‍🏫 መምህራን / Active Teachers: ${teacherCount.length}\n`;
+    message += `💰 ያልተከፈለ / Pending Fees: ${Number(pendingFees._sum.totalAmount || 0).toLocaleString()} ETB\n`;
+    message += `📋 ያልተከፈሉ ሂሳቦች / Pending Invoices: ${pendingFees._count}\n`;
 
     await telegramService.sendMessage(chatId, message);
   }
@@ -1067,43 +1079,42 @@ private async linkGuardianAccount(chatId: string, guardianId: string) {
     let message = `🤖 <b>Imam Hassen SMS Bot</b>\n\n`;
 
     if (roles.length === 0) {
-      message += `<b>Getting Started:</b>\n`;
-      message += `/start - Start the bot\n`;
-      message += `/link CODE - Link your account\n`;
-      message += `/help - Show this help\n`;
+      message += `<b>ለመጀመር / Getting Started:</b>\n`;
+      message += `/start - ለመጀመር / Start the bot\n`;
+      message += `/link CODE - ለመገናኘት / Link your account\n`;
+      message += `/help - እርዳታ / Show this help\n`;
     } else {
-      message += `<b>General:</b>\n`;
-      message += `/status - Your profile\n`;
-      message += `/help - All commands\n`;
+      message += `<b>አጠቃላይ / General:</b>\n`;
+      message += `/status - መለያዎ / Your profile\n`;
+      message += `/help - ሁሉም ትዕዛዞች / All commands\n`;
 
       if (roles.includes('STUDENT') && !roles.includes('TEACHER') && !roles.includes('ADMIN')) {
-        message += `\n<b>Student Commands:</b>\n`;
-        message += `/timetable - Class schedule\n`;
-        message += `/grades - Recent grades\n`;
-        message += `/fees - Fee status\n`;
-        message += `/attendance - Attendance\n`;
-        message += `/assignments - Your subjects\n`;
-        message += `/reportcard - Report card info\n`;
+        message += `\n<b>ለተማሪ / Student Commands:</b>\n`;
+        message += `/timetable - የትምህርት ሰዓት / Class schedule\n`;
+        message += `/grades - የቅርብ ውጤቶች / Recent grades\n`;
+        message += `/fees - ክፍያ / Fee status\n`;
+        message += `/attendance - መገኘት / Attendance\n`;
+        message += `/assignments - ትምህርቶች / Your subjects\n`;
+        message += `/reportcard - የውጤት ካርድ / Report card info\n`;
       }
 
       if (roles.includes('TEACHER') || roles.includes('ADMIN') || roles.includes('SUPER_ADMIN')) {
-        message += `\n<b>Teacher/Staff Commands:</b>\n`;
-        message += `/timetable - Teaching schedule\n`;
-        message += `/myclass - Homeroom class\n`;
-        message += `/attendance - Your attendance\n`;
-        message += `/salary - Salary info\n`;
-        message += `/assignments - Teaching load\n`;
+        message += `\n<b>ለመምህር / Teacher/Staff Commands:</b>\n`;
+        message += `/timetable - የማስተማሪያ ሰዓት / Teaching schedule\n`;
+        message += `/myclass - የእርስዎ ክፍል / Homeroom class\n`;
+        message += `/attendance - መገኘት / Your attendance\n`;
+        message += `/salary - ደመወዝ / Salary info\n`;
+        message += `/assignments - የሚያስተምሩት / Teaching load\n`;
       }
 
       if (roles.includes('ADMIN') || roles.includes('SUPER_ADMIN')) {
-        message += `\n<b>Admin Commands:</b>\n`;
-        message += `/overview - System overview\n`;
+        message += `\n<b>ለአስተዳዳሪ / Admin Commands:</b>\n`;
+        message += `/overview - አጠቃላይ ሁኔታ / System overview\n`;
       }
     }
 
-    message += `\n<b>How to link:</b>\n`;
-    message += `Portal > Settings > Telegram > Copy code > /link CODE\n\n`;
-    message += `Need help? Contact administration.`;
+    message += `\nለመገናኘት ወይም ለእርዳታ የትምህርት ቤቱን ቢሮ ያነጋግሩ።\n`;
+    message += `To connect, or for help, contact the school office.`;
 
     await telegramService.sendMessage(chatId, message);
   }
@@ -1133,30 +1144,30 @@ private async handleChildrenCommand(chatId: string) {
     });
 
     if (!legacyGuardian) {
-      await telegramService.sendMessage(chatId, '❌ No children linked. Use /link GUA-CODE to link as guardian.');
+      await telegramService.sendMessage(chatId, '❌ የተገናኘ ተማሪ የለም። ለመገናኘት /link እና ኮድዎን ይላኩ።\nNo children linked. Use /link GUA-CODE to link as guardian.');
       return;
     }
 
-    let message = `👨‍👩‍👧 <b>Your Children</b>\n\n`;
+    let message = `👨‍👩‍👧 <b>ልጆችዎ / Your Children</b>\n\n`;
     message += `<b>${legacyGuardian.fullName}</b> (${legacyGuardian.relationship})\n\n`;
 
     for (const sg of legacyGuardian.students) {
       message += `📚 <b>${sg.student.fullName}</b>\n`;
-      message += `   Reg No: ${sg.student.registrationNumber || 'N/A'}\n`;
-      message += `   Phone: ${sg.student.phone || 'N/A'}\n`;
-      message += `   Relationship: ${legacyGuardian.relationship}\n\n`;
+      message += `   መለያ ቁ. / Reg No: ${sg.student.registrationNumber || 'N/A'}\n`;
+      message += `   ስልክ / Phone: ${sg.student.phone || 'N/A'}\n`;
+      message += `   ዝምድና / Relationship: ${legacyGuardian.relationship}\n\n`;
     }
 
-    message += `Use:\n`;
-    message += `/child_grades - View grades\n`;
-    message += `/child_fees - Check fee status\n`;
-    message += `/child_attendance - View attendance`;
+    message += `ትዕዛዞች / Commands:\n`;
+    message += `/child_grades - ውጤት / View grades\n`;
+    message += `/child_fees - ክፍያ / Check fee status\n`;
+    message += `/child_attendance - መገኘት / View attendance`;
 
     await telegramService.sendMessage(chatId, message);
     return;
   }
 
-  let message = `👨‍👩‍👧 <b>Your Children</b>\n\n`;
+  let message = `👨‍👩‍👧 <b>ልጆችዎ / Your Children</b>\n\n`;
 
   for (const link of guardianLinks_filtered) {
     const guardian = link.guardian!;
@@ -1164,15 +1175,15 @@ private async handleChildrenCommand(chatId: string) {
 
     for (const sg of guardian.students) {
       message += `📚 <b>${sg.student.fullName}</b>\n`;
-      message += `   Reg No: ${sg.student.registrationNumber || 'N/A'}\n`;
+      message += `   መለያ ቁ. / Reg No: ${sg.student.registrationNumber || 'N/A'}\n`;
       message += `\n`;
     }
   }
 
-  message += `Use:\n`;
-  message += `/child_grades - View grades\n`;
-  message += `/child_fees - Check fee status\n`;
-  message += `/child_attendance - View attendance`;
+  message += `ትዕዛዞች / Commands:\n`;
+  message += `/child_grades - ውጤት / View grades\n`;
+  message += `/child_fees - ክፍያ / Check fee status\n`;
+  message += `/child_attendance - መገኘት / View attendance`;
 
   await telegramService.sendMessage(chatId, message);
 }
@@ -1196,7 +1207,7 @@ private async handleChildGradesCommand(chatId: string) {
     });
 
     if (!legacyGuardian) {
-      await telegramService.sendMessage(chatId, '❌ No children linked.');
+      await telegramService.sendMessage(chatId, '❌ የተገናኘ ተማሪ የለም።\nNo children linked.');
       return;
     }
 
@@ -1219,7 +1230,7 @@ private async handleChildGradesCommand(chatId: string) {
  * Helper to send children's grades
  */
 private async sendChildrenGrades(chatId: string, studentIds: string[]) {
-  let message = `📊 <b>Children's Recent Grades</b>\n\n`;
+  let message = `📊 <b>የልጆች ውጤት / Children's Recent Grades</b>\n\n`;
   let hasGrades = false;
 
   for (const studentId of studentIds) {
@@ -1240,7 +1251,7 @@ private async sendChildrenGrades(chatId: string, studentIds: string[]) {
 
     if (!enrollment) {
       message += `📚 <b>${student.fullName}</b>\n`;
-      message += `   No active enrollment found.\n\n`;
+      message += `   በዚህ ተርም ምዝገባ የለም / No active enrollment\n\n`;
       continue;
     }
 
@@ -1261,10 +1272,10 @@ private async sendChildrenGrades(chatId: string, studentIds: string[]) {
     });
 
     message += `📚 <b>${student.fullName}</b>\n`;
-    message += `   Term: ${enrollment.academicTerm.name}\n`;
+    message += `   ተርም / Term: ${enrollment.academicTerm.name}\n`;
 
     if (results.length === 0) {
-      message += `   No grades published yet.\n`;
+      message += `   ገና የወጣ ውጤት የለም / No grades published yet\n`;
     } else {
       // Group by subject and show latest
       const subjectMap = new Map<string, any>();
@@ -1287,10 +1298,10 @@ private async sendChildrenGrades(chatId: string, studentIds: string[]) {
   }
 
   if (!hasGrades) {
-    message += 'No grades published yet for any child.\n';
+    message += 'ገና የወጣ ውጤት የለም።\nNo grades published yet for any child.\n';
   }
 
-  message += 'Login to the portal for full results.';
+  message += 'ሙሉ ውጤቱን በፖርታሉ ይመልከቱ።\nLogin to the portal for full results.';
   await telegramService.sendMessage(chatId, message);
 }
 
@@ -1313,7 +1324,7 @@ private async handleChildFeesCommand(chatId: string) {
     });
 
     if (!legacyGuardian) {
-      await telegramService.sendMessage(chatId, '❌ No children linked.');
+      await telegramService.sendMessage(chatId, '❌ የተገናኘ ተማሪ የለም።\nNo children linked.');
       return;
     }
 
@@ -1335,7 +1346,7 @@ private async handleChildFeesCommand(chatId: string) {
  * Helper to send children's fee status
  */
 private async sendChildrenFees(chatId: string, studentIds: string[]) {
-  let message = `💰 <b>Children's Fee Status</b>\n\n`;
+  let message = `💰 <b>የልጆች ክፍያ / Children's Fee Status</b>\n\n`;
   let totalFamilyOwed = 0;
   let hasInvoices = false;
 
@@ -1354,7 +1365,7 @@ private async sendChildrenFees(chatId: string, studentIds: string[]) {
 
     if (!enrollment) {
       message += `📚 <b>${student.fullName}</b>\n`;
-      message += `   No active enrollment.\n\n`;
+      message += `   በዚህ ተርም ምዝገባ የለም / No active enrollment\n\n`;
       continue;
     }
 
@@ -1373,7 +1384,7 @@ private async sendChildrenFees(chatId: string, studentIds: string[]) {
     message += `📚 <b>${student.fullName}</b>\n`;
 
     if (invoices.length === 0) {
-      message += `   ✅ All fees paid\n`;
+      message += `   ✅ ሁሉም ተከፍሏል / All fees paid\n`;
     } else {
       let studentOwed = 0;
       invoices.forEach(inv => {
@@ -1382,18 +1393,18 @@ private async sendChildrenFees(chatId: string, studentIds: string[]) {
         studentOwed += balance;
         
         message += `   📋 ${inv.feeStructure.feeCategory.name}\n`;
-        message += `      Amount: ${Number(inv.amount)} ETB\n`;
-        if (paid > 0) message += `      Paid: ${paid} ETB\n`;
-        if (balance > 0) message += `      ⚠️ Balance: ${balance} ETB\n`;
+        message += `      መጠን / Amount: ${Number(inv.amount)} ETB\n`;
+        if (paid > 0) message += `      የተከፈለ / Paid: ${paid} ETB\n`;
+        if (balance > 0) message += `      ⚠️ ቀሪ / Balance: ${balance} ETB\n`;
         if (inv.dueDate) {
           const dueDate = new Date(inv.dueDate);
           const isOverdue = dueDate < new Date();
-          message += `      Due: ${dueDate.toLocaleDateString()} ${isOverdue ? '🔴 OVERDUE' : ''}\n`;
+          message += `      የመክፈያ ቀን / Due: ${dueDate.toLocaleDateString()} ${isOverdue ? '🔴 ጊዜው አልፏል / OVERDUE' : ''}\n`;
         }
       });
       
       if (studentOwed > 0) {
-        message += `   <b>Total Owed: ${studentOwed} ETB</b>\n`;
+        message += `   <b>ጠቅላላ ቀሪ / Total Owed: ${studentOwed} ETB</b>\n`;
       }
       totalFamilyOwed += studentOwed;
       hasInvoices = true;
@@ -1402,11 +1413,11 @@ private async sendChildrenFees(chatId: string, studentIds: string[]) {
   }
 
   if (!hasInvoices) {
-    message += '✅ All fees are paid for all children!\n';
+    message += '✅ የሁሉም ልጆች ክፍያ ተከፍሏል።\nAll fees are paid for all children!\n';
   } else if (totalFamilyOwed > 0) {
-    message += `\n<b>Total Family Balance: ${totalFamilyOwed} ETB</b>\n`;
-    message += '\n📌 Please pay at the school office or through bank transfer.\n';
-    message += 'Contact the administration for payment arrangements.';
+    message += `\n<b>የቤተሰብ ጠቅላላ ቀሪ / Total Family Balance: ${totalFamilyOwed} ETB</b>\n`;
+    message += '\n📌 እባክዎ በትምህርት ቤቱ ቢሮ ወይም በባንክ ይክፈሉ። ስለ ክፍያ አስተዳደሩን ያነጋግሩ።\n';
+    message += 'Please pay at the school office or through bank transfer. Contact the administration for payment arrangements.';
   }
 
   await telegramService.sendMessage(chatId, message);
@@ -1431,7 +1442,7 @@ private async handleChildAttendanceCommand(chatId: string) {
     });
 
     if (!legacyGuardian) {
-      await telegramService.sendMessage(chatId, '❌ No children linked.');
+      await telegramService.sendMessage(chatId, '❌ የተገናኘ ተማሪ የለም።\nNo children linked.');
       return;
     }
 
@@ -1453,7 +1464,7 @@ private async handleChildAttendanceCommand(chatId: string) {
  * Helper to send children's attendance
  */
 private async sendChildrenAttendance(chatId: string, studentIds: string[]) {
-  let message = `📋 <b>Children's Attendance</b>\n\n`;
+  let message = `📋 <b>የልጆች መገኘት / Children's Attendance</b>\n\n`;
 
   for (const studentId of studentIds) {
     const student = await prisma.userProfile.findUnique({
@@ -1469,7 +1480,7 @@ private async sendChildrenAttendance(chatId: string, studentIds: string[]) {
     });
 
     if (!enrollment) {
-      message += `📚 <b>${student.fullName}</b>: No enrollment\n\n`;
+      message += `📚 <b>${student.fullName}</b>: ምዝገባ የለም / No enrollment\n\n`;
       continue;
     }
 
@@ -1497,15 +1508,15 @@ private async sendChildrenAttendance(chatId: string, studentIds: string[]) {
     else if (rate < 90) emoji = '🟡';
 
     message += `📚 <b>${student.fullName}</b>\n`;
-    message += `   ${emoji} Attendance: ${rate}%\n`;
-    message += `   ✅ Present: ${present} | ❌ Absent: ${absent}\n`;
-    if (late > 0) message += `   ⏰ Late: ${late}\n`;
-    if (excused > 0) message += `   📝 Excused: ${excused}\n`;
-    message += `   📊 Total Days: ${total}\n\n`;
+    message += `   ${emoji} መገኘት / Attendance: ${rate}%\n`;
+    message += `   ✅ የተገኘ / Present: ${present} | ❌ የቀረ / Absent: ${absent}\n`;
+    if (late > 0) message += `   ⏰ ያረፈደ / Late: ${late}\n`;
+    if (excused > 0) message += `   📝 በፈቃድ / Excused: ${excused}\n`;
+    message += `   📊 ጠቅላላ ቀናት / Total Days: ${total}\n\n`;
   }
 
   if (studentIds.length === 0) {
-    message += 'No attendance data available.';
+    message += 'የመገኘት መረጃ የለም።\nNo attendance data available.';
   }
 
   await telegramService.sendMessage(chatId, message);

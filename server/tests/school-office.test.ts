@@ -167,6 +167,8 @@ test("Telegram: codes link once, messages are personal, and failures are reporte
     sent.length = 0;
     await hook(555, command);
     assert.ok(sent.length > 0, `${command} got no answer`);
+    assert.match(sent[0].text, /[\u1200-\u137F]/, `${command} has no Amharic`);
+    assert.match(sent[0].text, /[A-Za-z]{4}/, `${command} has no English`);
   }
 });
 
