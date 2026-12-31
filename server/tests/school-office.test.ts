@@ -182,6 +182,7 @@ test("Telegram: the link shown at registration connects in one tap, also for som
   const { teacher } = await s.admin.ok("POST", "/portal/teachers", newTeacher({ fullName: "Linked Teacher" }));
   const forTeacher = await invite(teacher.id);
   assert.match(forTeacher.url, /^https:\/\/t\.me\/school_bot\?start=link_[A-Z0-9-]{1,59}$/);
+  assert.deepEqual([forTeacher.for, forTeacher.student, forTeacher.bot], ["Linked Teacher", null, "school_bot"]);
   assert.match(await start(600, forTeacher.url), /Successfully linked as <b>STAFF/);
   assert.match(await start(601, forTeacher.url), /already used/);
 
@@ -190,6 +191,7 @@ test("Telegram: the link shown at registration connects in one tap, also for som
   const row = async () => (await s.admin.data()).students.find((x: any) => x.id === child.id);
   assert.equal((await row()).guardian.telegramLinked, false);
   const forGuardian = await invite(child.id);
+  assert.equal(forGuardian.student, "Second Child");
   assert.match(await start(600, forGuardian.url), /linked as guardian/);
   assert.equal((await row()).guardian.telegramLinked, true);
   const chats = (await api.prisma.telegramLink.findMany({ where: { chatId: "600" } })).map((l) => l.linkType).sort();

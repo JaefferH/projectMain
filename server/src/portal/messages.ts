@@ -192,7 +192,7 @@ telegram.post(
     const username = await telegramService.username();
     if (!username) throw new AppError("The Telegram bot is not answering. Open the Telegram Messages page to see why.", 503);
     const { code } = await TelegramLinkUtils.generateLinkCode(guardian ? { guardianId: guardian.id } : { userId: profile.userId }, LINK_DAYS * 24 * 60);
-    return { code, url: `https://t.me/${username}?start=link_${code}`, for: guardian?.fullName ?? profile.fullName, validDays: LINK_DAYS };
+    return { code, url: `https://t.me/${username}?start=link_${code}`, bot: username, for: guardian?.fullName ?? profile.fullName, student: guardian ? profile.fullName : null, validDays: LINK_DAYS };
   }, 201),
 );
 
