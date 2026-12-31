@@ -203,6 +203,37 @@ test("Telegram: the link shown at registration connects in one tap, also for som
   await s.admin.ok("DELETE", `/portal/teachers/${teacher.id}`);
 });
 
+test("Telegram: a message can go to one student's guardian or one teacher, and to nobody else", async () => {
+  const family = async (name: string, chat: string | null) =>
+    (await s.admin.ok("POST", "/portal/students", newStudent(s.b.id, { fullName: name, guardian: { name: `Parent of ${name}`, phone: "+251911000077", telegramChatId: chat } }))).student;
+  const one = await family("Only Me", "701");
+  const other = await family("Not Me", "702");
+  const silent = await family("Silent", null);
+  const { teacher } = await s.admin.ok("POST", "/portal/teachers", newTeacher({ fullName: "One Teacher", telegramChatId: "703" }));
+  const to = (target: string, profileId?: string) => ({ target, profileId, message: "Dear [Parent Name], about [Student Name]" });
+  const path = "/portal/telegram/broadcast";
+
+  sent.length = 0;
+  assert.deepEqual(await s.admin.ok("POST", path, to("student", one.id)), { sent: 1, failed: 0, notConnected: 0 });
+  assert.deepEqual(sent.map((m) => [m.chat_id, m.text]), [["701", "Dear Parent of Only Me, about Only Me"]]);
+  sent.length = 0;
+  assert.deepEqual(await s.admin.ok("POST", path, to("teacher", teacher.id)), { sent: 1, failed: 0, notConnected: 0 });
+  assert.deepEqual(sent.map((m) => m.chat_id), ["703"]);
+
+  sent.length = 0;
+  assert.match(await s.admin.no(409, "POST", path, to("student", silent.id)), /Parent of Silent has not connected/);
+  await s.admin.no(400, "POST", path, to("student"));
+  await s.admin.no(400, "POST", path, to("teacher"));
+  await s.admin.no(404, "POST", path, to("teacher", one.id));
+  await s.admin.no(404, "POST", path, to("student", teacher.id));
+  await pupil.no(403, "POST", path, to("student", one.id));
+  assert.equal(sent.length, 0);
+
+  for (const x of [one, other, silent]) await s.admin.ok("DELETE", `/portal/students/${x.id}`);
+  await s.admin.no(404, "POST", path, to("student", one.id));
+  await s.admin.ok("DELETE", `/portal/teachers/${teacher.id}`);
+});
+
 test("Telegram: a token pasted with extra text works, and a wrong one is reported without showing it", async () => {
   const { env, findTelegramToken } = await import("../src/config/env");
   assert.equal(TOKEN.split(":")[1].length, 35);
