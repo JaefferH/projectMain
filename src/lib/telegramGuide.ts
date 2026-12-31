@@ -19,21 +19,21 @@ const WORDS: Record<Lang, Words> = {
     why: i.student
       ? `Please connect your Telegram to the school, to receive messages about ${i.student}.`
       : 'Please connect your Telegram to the school, to receive its messages.',
-    steps: ['Install Telegram on your phone, if you do not have it.', `Open this link:\n${i.url}`, 'Press START at the bottom of the screen.', 'Wait for the answer "Successfully linked". You are done.'],
+    steps: [`Open this link:\n${i.url}`, 'Press START at the bottom of the screen.', 'Wait for the answer "Successfully linked". You are done.'],
     help: `If the link does not work, open @${i.bot} in Telegram and send this:\n/link ${i.code}`,
     note: `This link is only for you. It works once, within ${i.validDays} days. If it has expired, ask the school office for a new one.`,
   }),
   am: (i) => ({
     hello: `አሰላሙ አለይኩም ${i.for}፣`,
     why: i.student ? `ስለ ${i.student} መልእክት እንዲደርስዎ እባክዎ ቴሌግራምዎን ከትምህርት ቤቱ ጋር ያገናኙ።` : 'የትምህርት ቤቱ መልእክት እንዲደርስዎ እባክዎ ቴሌግራምዎን ያገናኙ።',
-    steps: ['ቴሌግራም ከሌለዎት በስልክዎ ላይ ይጫኑ።', `ይህን ሊንክ ይክፈቱ፦\n${i.url}`, 'ከታች ያለውን START የሚለውን ይጫኑ።', '"Successfully linked" የሚል መልስ ሲመጣ ጨርሰዋል።'],
+    steps: [`ይህን ሊንክ ይክፈቱ፦\n${i.url}`, 'ከታች ያለውን START የሚለውን ይጫኑ።', '"Successfully linked" የሚል መልስ ሲመጣ ጨርሰዋል።'],
     help: `ሊንኩ ካልሰራ በቴሌግራም @${i.bot} ን ከፍተው ይህን ይላኩ፦\n/link ${i.code}`,
     note: `ይህ ሊንክ ለእርስዎ ብቻ ነው። በ${i.validDays} ቀን ውስጥ አንድ ጊዜ ብቻ ይሰራል። ጊዜው ካለፈ ከትምህርት ቤቱ ቢሮ አዲስ ይጠይቁ።`,
   }),
   ar: (i) => ({
     hello: `السلام عليكم ${i.for}،`,
     why: i.student ? `نرجو ربط تيليجرام الخاص بكم بالمدرسة لتصلكم الرسائل المتعلقة بـ ${i.student}.` : 'نرجو ربط تيليجرام الخاص بكم بالمدرسة لتصلكم رسائلها.',
-    steps: ['ثبّتوا تطبيق تيليجرام على الهاتف إن لم يكن موجوداً.', `افتحوا هذا الرابط:\n${i.url}`, 'اضغطوا على START في أسفل الشاشة.', 'انتظروا الرد "Successfully linked"، وبذلك يكتمل الربط.'],
+    steps: [`افتحوا هذا الرابط:\n${i.url}`, 'اضغطوا على START في أسفل الشاشة.', 'انتظروا الرد "Successfully linked"، وبذلك يكتمل الربط.'],
     help: `إذا لم يعمل الرابط، افتحوا @${i.bot} في تيليجرام وأرسلوا:\n/link ${i.code}`,
     note: `هذا الرابط خاص بكم، ويعمل مرة واحدة خلال ${i.validDays} أيام. إذا انتهت مدته فاطلبوا رابطاً جديداً من مكتب المدرسة.`,
   }),

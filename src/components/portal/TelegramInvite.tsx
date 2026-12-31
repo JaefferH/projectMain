@@ -65,7 +65,8 @@ export default function TelegramInvite({ profileId }: { profileId: string }) {
   return (
     <div className="space-y-4 text-sm text-emerald-50/85">
       <p><strong className="text-white">{invite.for}</strong> scans this with their phone camera, or opens the link, then presses <strong className="text-white">Start</strong>.</p>
-      <div className="w-fit mx-auto p-3 rounded-xl bg-white"><QRCodeSVG value={invite.url} size={168} title={`Telegram link for ${invite.for}`} /></div>
+      {/* The white margin of 4 squares is part of the code: many cameras can't find it without one. */}
+      <div className="w-fit max-w-full mx-auto rounded-xl overflow-hidden bg-white"><QRCodeSVG value={invite.url} size={264} level="M" marginSize={4} className="block max-w-full h-auto" title={`Telegram link for ${invite.for}`} /></div>
       <p className="font-mono text-xs text-[#d4af37] break-all select-all" data-testid="telegram-link">{invite.url}</p>
       <Btn icon={copied ? Check : Copy} onClick={copy} className="w-full">{copied ? 'Copied' : 'Copy Telegram link'}</Btn>
       <p className="flex gap-2 text-xs text-white/60"><MessageSquare size={14} className="shrink-0" /> Works once, for {invite.validDays} days. You can make a new one on the Telegram Messages page.</p>
