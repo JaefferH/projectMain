@@ -14,6 +14,7 @@ const LABELS: Partial<Record<Screen, Record<Lang, string>>> = {
   admin_announcements: { en: 'Announcements', am: 'ማስታወቂያዎች', ar: 'الإعلانات' },
   admin_telegram: { en: 'Telegram Messages', am: 'የቴሌግራም መልዕክቶች', ar: 'رسائل تيليجرام' },
   admin_semester_closure: { en: 'Term Closure', am: 'የሴሚስተር መዝጊያ', ar: 'إغلاق الفصل الدراسي' },
+  admin_closed_terms: { en: 'Closed Terms', am: 'የተዘጉ ሴሚስተሮች', ar: 'الفصول المغلقة' },
   admin_roster: { en: 'Administrators', am: 'አስተዳዳሪዎች', ar: 'المشرفون' },
   teacher_dashboard: { en: 'Dashboard', am: 'ዳሽቦርድ', ar: 'لوحة القيادة' },
   teacher_roster: { en: 'My Students', am: 'ተማሪዎቼ', ar: 'طلابي' },

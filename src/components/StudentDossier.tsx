@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Printer, Undo2 } from 'lucide-react';
+import { Download, FileText, Printer, Undo2 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { METHODS, birr } from '@/lib/format';
-import { printSlip } from '@/lib/print';
+import { exportWorkbook, fileName } from '@/lib/exportWorkbook';
+import { METHODS, SLOTS, birr, today } from '@/lib/format';
+import { printFile, printSlip } from '@/lib/print';
 import type { Receipt, StudentRecord } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 import GradeTable from './portal/GradeTable';
-import { Badge, Btn, Confirm, ErrorNote, IconBtn, Loading, Table } from './portal/ui';
+import { Badge, Btn, Confirm, ErrorNote, IconBtn, Loading, Table, useAction } from './portal/ui';
 import SlideModal from './SlideModal';
 
 export const printReceipt = (student: { fullName: string; registrationNumber: string }, term: string, p: Receipt) =>
@@ -15,11 +16,45 @@ export const printReceipt = (student: { fullName: string; registrationNumber: st
     ...(p.notes ? [['Notes', p.notes] as [string, string]] : []), ['Amount received', birr(p.amount)],
   ]);
 
+type Term = StudentRecord['terms'][number];
+const attendanceLine = ({ attendance: a }: Term) => (a.total ? `${a.present} present, ${a.absent} absent, ${a.permission} with permission (${Math.round((a.present / a.total) * 100)}%)` : 'nothing recorded yet');
+
+const printStudent = ({ student, terms }: StudentRecord, facts: [string, string][]) =>
+  printFile(`Student file: ${student.fullName}`, [
+    { title: `Details on ${today()}`, tables: [{ head: [], rows: facts }] },
+    ...terms.map((t) => ({
+      title: `${t.termName}, ${t.className}${t.closed ? ' (closed term)' : ''}`,
+      lines: [`Attendance: ${attendanceLine(t)}`, ...(t.fees ? [`Tuition ${birr(t.fees.total)}, paid ${birr(t.fees.paid)}, balance ${birr(t.fees.total - t.fees.paid)}`] : []), ...(t.grades.length ? [] : ['No grades yet.'])],
+      tables: [
+        ...(t.grades.length ? [{
+          head: ['Course', ...SLOTS.map((s) => `${s.label} /${s.max}`), 'Total /100', 'Teacher comment'],
+          rows: t.grades.map((g) => [g.courseName, ...SLOTS.map((s) => String(g.scores[s.key] ?? '–')), `${g.total}${g.complete ? '' : ' (in progress)'}`, g.comment || '–']),
+        }] : []),
+        ...(t.fees?.payments.length ? [{ head: ['Receipt', 'Date', 'Method', 'Amount'], rows: t.fees.payments.map((p) => [p.receiptNumber, p.date, METHODS[p.method] ?? p.method, birr(p.amount)]) }] : []),
+      ],
+    })),
+  ]);
+
+const exportStudent = ({ student, terms }: StudentRecord, facts: [string, string][]) =>
+  exportWorkbook(fileName(student.registrationNumber, student.fullName), {
+    Details: facts.map(([Detail, Value]) => ({ Detail, Value })),
+    Terms: terms.map((t) => ({
+      Term: t.termName, Class: t.className, Closed: t.closed ? 'Yes' : 'No', Present: t.attendance.present, Absent: t.attendance.absent, Permission: t.attendance.permission,
+      ...(t.fees && { 'Fees billed': t.fees.total, 'Fees paid': t.fees.paid, 'Still owed': Math.round((t.fees.total - t.fees.paid) * 100) / 100 }),
+    })),
+    Results: terms.flatMap((t) => t.grades.map((g) => ({
+      Term: t.termName, Course: g.courseName, ...Object.fromEntries(SLOTS.map((s) => [`${s.label} /${s.max}`, g.scores[s.key]])),
+      'Total /100': g.total, 'All marks entered': g.complete ? 'Yes' : 'No', Comment: g.comment,
+    }))),
+    Payments: terms.flatMap((t) => (t.fees?.payments ?? []).map((p) => ({ Term: t.termName, Receipt: p.receiptNumber, Date: p.date, Method: METHODS[p.method] ?? p.method, Amount: p.amount, Notes: p.notes }))),
+  });
+
 /** A student's whole file, read fresh from the database each time it opens. */
-export default function StudentDossier({ studentId, onClose }: { studentId: string | null; onClose: () => void }) {
+export default function StudentDossier({ studentId, onClose, readOnly }: { studentId: string | null; onClose: () => void; readOnly?: boolean }) {
   const isAdmin = useAppStore((s) => s.user?.role === 'admin');
   const [record, setRecord] = useState<StudentRecord | null>(null);
   const [error, setError] = useState('');
+  const saving = useAction();
   const [undoing, setUndoing] = useState<Receipt | null>(null);
 
   const read = useCallback(async () => {
@@ -38,7 +73,7 @@ export default function StudentDossier({ studentId, onClose }: { studentId: stri
   }, [read]);
 
   const s = record?.student;
-  const facts: [string, React.ReactNode][] = s
+  const facts: [string, string][] = s
     ? [
         ['Student ID', s.registrationNumber], ['Class', s.className ?? 'Not enrolled this term'], ['Personal teacher', s.leadTeacherName ?? 'Not assigned'],
         ['Gender', s.gender === 'MALE' ? 'Male' : s.gender === 'FEMALE' ? 'Female' : 'Not recorded'], ['Admitted', s.admissionDate ?? 'Not recorded'], ['Phone', s.phone ?? 'Not recorded'],
@@ -55,6 +90,13 @@ export default function StudentDossier({ studentId, onClose }: { studentId: stri
         {!record && !error && <Loading />}
         {record && (
           <div className="space-y-6">
+            {isAdmin && (
+              <div className="flex flex-wrap gap-2">
+                <Btn small kind="gold" icon={FileText} onClick={() => printStudent(record, facts)}>Print or save as PDF</Btn>
+                <Btn small icon={Download} busy={saving.busy} onClick={() => saving.run(() => exportStudent(record, facts), undefined, false)}>Download Excel</Btn>
+              </div>
+            )}
+            <ErrorNote>{saving.error}</ErrorNote>
             <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
               {facts.map(([k, v]) => (
                 <div key={k}><dt className="text-white/55 text-xs">{k}</dt><dd className="text-white font-medium break-words">{v}</dd></div>
@@ -69,7 +111,7 @@ export default function StudentDossier({ studentId, onClose }: { studentId: stri
                   {t.closed && <Badge tone="blue">Closed term</Badge>}
                 </div>
                 <p className="text-sm text-emerald-50/85">
-                  Attendance: {t.attendance.total ? `${t.attendance.present} present, ${t.attendance.absent} absent, ${t.attendance.permission} with permission (${Math.round((t.attendance.present / t.attendance.total) * 100)}%)` : 'nothing recorded yet'}
+                  Attendance: {attendanceLine(t)}
                 </p>
                 {t.grades.length ? <GradeTable grades={t.grades} /> : <p className="text-sm text-white/60">No grades yet.</p>}
                 {t.fees && (
@@ -86,7 +128,7 @@ export default function StudentDossier({ studentId, onClose }: { studentId: stri
                             <td>
                               <div className="flex justify-end gap-1.5">
                                 <IconBtn label={`Print receipt ${p.receiptNumber}`} icon={Printer} onClick={() => printReceipt(record.student, t.termName, p)} />
-                                {isAdmin && <IconBtn label={`Remove payment ${p.receiptNumber}`} icon={Undo2} danger onClick={() => setUndoing(p)} />}
+                                {isAdmin && !readOnly && <IconBtn label={`Remove payment ${p.receiptNumber}`} icon={Undo2} danger onClick={() => setUndoing(p)} />}
                               </div>
                             </td>
                           </tr>

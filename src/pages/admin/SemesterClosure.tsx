@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle, FileArchive } from 'lucide-react';
+import { Archive, CheckCircle, FileArchive } from 'lucide-react';
 import { FormField, SelectField } from '@/components/SlideModal';
 import { Btn, Empty, ErrorNote, PageHeader, Panel, useAction } from '@/components/portal/ui';
 import { api } from '@/lib/api';
@@ -33,7 +33,8 @@ export default function SemesterClosure() {
       <PageHeader icon={FileArchive} title="Academic Term Closure" sub="Finish a term and carry the school into the next one" />
       {result && (
         <Panel>
-          <p role="status" className="flex items-start gap-3 text-emerald-100"><CheckCircle className="text-emerald-400 shrink-0" /> {result.closed} is closed. {result.students} student(s) and {result.courses} course(s) were carried into the next term. Every old record can still be read on the student's file.</p>
+          <p role="status" className="flex items-start gap-3 text-emerald-100"><CheckCircle className="text-emerald-400 shrink-0" /> {result.closed} is closed. {result.students} student(s) and {result.courses} course(s) were carried into the next term. Every old record can still be read under Closed Terms.</p>
+          <Btn small icon={Archive} className="mt-4" onClick={() => setScreen('admin_closed_terms')}>Open Closed Terms</Btn>
         </Panel>
       )}
       {!term ? (

@@ -44,6 +44,7 @@ const PRIVATE: Partial<Record<Screen, LazyExoticComponent<ComponentType>>> = {
   admin_finance: lazyPage(() => import('./pages/admin/InstituteFinanceTracker')),
   admin_announcements: lazyPage(() => import('./pages/admin/Announcements')),
   admin_telegram: lazyPage(() => import('./pages/admin/TelegramHub')),
+  admin_closed_terms: lazyPage(() => import('./pages/admin/ClosedTerms')),
   admin_semester_closure: lazyPage(() => import('./pages/admin/SemesterClosure')),
   admin_roster: lazyPage(() => import('./pages/admin/AdminRoster')),
   teacher_dashboard: lazyPage(loadDashboards.teacher),

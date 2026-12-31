@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authenticate, requireOwnPassword } from "../middleware/auth.middleware";
 import academics, { listClasses, listCourses, listYears } from "./academics";
+import archive from "./archive";
 import { Ctx, currentTerm, dayOf, prisma, route } from "./common";
 import { ledger, payments } from "./finance";
 import { announcements, listAnnouncements, telegram } from "./messages";
@@ -77,6 +78,7 @@ router.use("/payments", payments);
 router.use("/announcements", announcements);
 router.use("/telegram", telegram);
 router.use(academics);
+router.use(archive);
 router.use(records);
 
 export default router;
