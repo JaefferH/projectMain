@@ -170,6 +170,35 @@ test("Telegram: codes link once, messages are personal, and failures are reporte
   }
 });
 
+test("Telegram: the link shown at registration connects in one tap, also for someone already connected", async () => {
+  const start = async (chat: number, url: string) => {
+    sent.length = 0;
+    const text = `/start ${new URL(url).searchParams.get("start")}`;
+    await new api.Client().call("POST", "/telegram/webhook", { message: { chat: { id: chat }, text } }, { "X-Telegram-Bot-Api-Secret-Token": "hook-secret" });
+    return sent[0].text as string;
+  };
+  const invite = (profileId: string) => s.admin.ok("POST", "/portal/telegram/link-codes", { profileId });
+
+  const { teacher } = await s.admin.ok("POST", "/portal/teachers", newTeacher({ fullName: "Linked Teacher" }));
+  const forTeacher = await invite(teacher.id);
+  assert.match(forTeacher.url, /^https:\/\/t\.me\/school_bot\?start=link_[A-Z0-9-]{1,59}$/);
+  assert.match(await start(600, forTeacher.url), /Successfully linked as <b>STAFF/);
+  assert.match(await start(601, forTeacher.url), /already used/);
+
+  // The same person is also a parent: their chat is already known to the bot, and the new link must still work.
+  const { student: child } = await s.admin.ok("POST", "/portal/students", newStudent(s.b.id, { fullName: "Second Child", guardian: { name: "Linked Teacher", phone: "+251911000099" } }));
+  const row = async () => (await s.admin.data()).students.find((x: any) => x.id === child.id);
+  assert.equal((await row()).guardian.telegramLinked, false);
+  const forGuardian = await invite(child.id);
+  assert.match(await start(600, forGuardian.url), /linked as guardian/);
+  assert.equal((await row()).guardian.telegramLinked, true);
+  const chats = (await api.prisma.telegramLink.findMany({ where: { chatId: "600" } })).map((l) => l.linkType).sort();
+  assert.deepEqual(chats, ["GUARDIAN", "STAFF"]);
+
+  await s.admin.ok("DELETE", `/portal/students/${child.id}`);
+  await s.admin.ok("DELETE", `/portal/teachers/${teacher.id}`);
+});
+
 test("Telegram: a token pasted with extra text works, and a wrong one is reported without showing it", async () => {
   const { env, findTelegramToken } = await import("../src/config/env");
   assert.equal(TOKEN.split(":")[1].length, 35);

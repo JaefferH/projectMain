@@ -299,6 +299,13 @@ private async handleMenuCommand(chatId: string) {
    * /start command
    */
   private async handleStartCommand(chatId: string, text: string) {
+  // A link from the school comes first: a parent who is already connected may be adding another child.
+  const payload = text.split(/\s+/)[1];
+  if (payload?.startsWith('link_')) {
+    await this.linkAccount(chatId, payload.slice('link_'.length));
+    return;
+  }
+
   // Check if already linked via TelegramLink (new system)
   const links = await prisma.telegramLink.findMany({
     where: { chatId, isActive: true },
@@ -359,19 +366,10 @@ private async handleMenuCommand(chatId: string) {
   }
 
   // No linked profiles - show welcome message
-  const parts = text.split(' ');
-  if (parts.length > 1 && parts[1].startsWith('link_')) {
-    await this.linkAccount(chatId, parts[1].replace('link_', ''));
-    return;
-  }
-
   await telegramService.sendMessage(chatId,
     `👋 Welcome to <b>Imam Hassen SMS</b>!\n\n` +
-    `To link your account:\n` +
-    `1️⃣ Login to your portal\n` +
-    `2️⃣ Go to Settings > Telegram\n` +
-    `3️⃣ Copy your link code\n` +
-    `4️⃣ Send: <code>/link YOUR_CODE</code>\n\n` +
+    `To connect, ask the school office for your Telegram link and open it.\n` +
+    `If you were given a code, send: <code>/link YOUR_CODE</code>\n\n` +
     `Type /help for more information.`
   );
 }
@@ -385,7 +383,7 @@ private async handleMenuCommand(chatId: string) {
       await telegramService.sendMessage(chatId,
         '❌ Please provide your link code.\n\n' +
         'Example: <code>/link ABC123</code>\n\n' +
-        'Get your code from: Portal > Settings > Telegram'
+        'The school office can give you a code.'
       );
       return;
     }
@@ -402,8 +400,8 @@ private async handleMenuCommand(chatId: string) {
 
   if (!userId) {
     await telegramService.sendMessage(chatId,
-      '❌ Invalid or expired link code.\n\n' +
-      'Generate a new code from your portal and try again.'
+      '❌ This link or code has expired or was already used.\n\n' +
+      'Ask the school office for a new one.'
     );
     return;
   }
