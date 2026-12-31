@@ -10,8 +10,16 @@ let student: any;
 let pupil: Client;
 let course: any;
 const sent: any[] = [];
+const TOKEN = "123456789:AAFakeTokenForTests_0123456789-abcd";
+
 // Stands in for Telegram, so tests never message anyone.
 const telegram = createServer((req, res) => {
+  const method = req.url!.split("/").pop()!;
+  if (method.startsWith("get")) {
+    const known = req.url!.startsWith(`/bot${TOKEN}/`);
+    res.writeHead(known ? 200 : 404, { "Content-Type": "application/json" });
+    return void res.end(JSON.stringify(known ? { ok: true, result: method === "getMe" ? { username: "school_bot" } : { url: "https://school.example/hook", pending_update_count: 0 } } : { ok: false, description: "Not Found" }));
+  }
   let raw = "";
   req.on("data", (d) => (raw += d));
   req.on("end", () => {
@@ -26,7 +34,7 @@ const telegram = createServer((req, res) => {
 before(async () => {
   await new Promise<void>((r) => telegram.listen(0, r));
   api = await startApi("office", {
-    TELEGRAM_BOT_TOKEN: "test-token", TELEGRAM_WEBHOOK_SECRET: "hook-secret", TELEGRAM_API_BASE: `http://127.0.0.1:${(telegram.address() as AddressInfo).port}`,
+    TELEGRAM_BOT_TOKEN: `HTTP API: ${TOKEN}`, TELEGRAM_WEBHOOK_SECRET: "hook-secret", TELEGRAM_API_BASE: `http://127.0.0.1:${(telegram.address() as AddressInfo).port}`,
   });
   s = await school(api);
   course = await s.admin.ok("POST", "/portal/courses", { name: "Seerah", classId: s.a.id, teacherId: s.t1.teacher.id });
@@ -160,6 +168,26 @@ test("Telegram: codes link once, messages are personal, and failures are reporte
     await hook(555, command);
     assert.ok(sent.length > 0, `${command} got no answer`);
   }
+});
+
+test("Telegram: a token pasted with extra text works, and a wrong one is reported without showing it", async () => {
+  const { env, findTelegramToken } = await import("../src/config/env");
+  assert.equal(TOKEN.split(":")[1].length, 35);
+  for (const pasted of [TOKEN, `bot${TOKEN}`, `HTTPAPI:${TOKEN}`, `HTTP API:\n${TOKEN}\n`, `"${TOKEN}"`, `TELEGRAM_BOT_TOKEN=${TOKEN}`, `https://api.telegram.org/bot${TOKEN}/getMe`, `https://api.telegram.org/bot${TOKEN.replace(":", "%3A")}/setWebhook?url=x`, `${TOKEN.slice(0, 20)} ${TOKEN.slice(20)}`, `Use this token: ${TOKEN} Keep it safe`]) {
+    assert.equal(findTelegramToken(pasted), TOKEN, pasted);
+  }
+  assert.equal(findTelegramToken("  "), undefined);
+
+  const good = await s.admin.ok("GET", "/portal/telegram/status");
+  assert.deepEqual(good.bot, { state: "working", username: "school_bot", webhook: "connected" });
+  assert.equal(good.configured, true);
+  env.telegramBotToken = "987654321:wrong";
+  const bad = await s.admin.ok("GET", "/portal/telegram/status");
+  assert.equal(bad.bot.state, "refused");
+  assert.equal(bad.linkCodes, false);
+  assert.doesNotMatch(JSON.stringify([good, bad]), /987654321|123456789/);
+  env.telegramBotToken = TOKEN;
+  await pupil.no(403, "GET", "/portal/telegram/status");
 });
 
 test("closing a term keeps history, carries the school over, and locks the old records", async () => {

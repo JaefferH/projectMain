@@ -142,9 +142,9 @@ export const telegram = Router();
 telegram.get(
   "/status",
   route(["admin"], async (ctx) => {
-    const [guardians, teachers] = await Promise.all([recipients(ctx, "guardians", null), recipients(ctx, "teachers", null)]);
+    const [guardians, teachers, bot] = await Promise.all([recipients(ctx, "guardians", null), recipients(ctx, "teachers", null), telegramService.check()]);
     const summary = (list: Recipient[]) => ({ total: list.length, linked: list.filter((r) => r.chatIds.length).length });
-    return { configured: Boolean(env.telegramBotToken), linkCodes: Boolean(env.telegramBotToken && env.telegramWebhookSecret), guardians: summary(guardians), teachers: summary(teachers) };
+    return { bot, configured: bot.state === "working", linkCodes: bot.state === "working" && Boolean(env.telegramWebhookSecret), guardians: summary(guardians), teachers: summary(teachers) };
   }),
 );
 
